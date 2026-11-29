@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-11-29
+
+### Changed
+- The old address `agent.crossub.com.au` sends page requests on to the same path on `agent.crossub.com` (permanent redirect, `/api` left alone so an open tab keeps working)
+
+### Fixed
+- Apply and check-in links built on `agent.crossub.com` use the production tenant app; the address check only knew `crossub.com.au` and fell back to the staging tenant app
+
 ## 2026-11-25
 
 ### Fixed

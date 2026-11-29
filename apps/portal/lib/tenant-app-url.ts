@@ -1,9 +1,15 @@
+import { PRODUCTION_CUSTOM_DOMAINS } from '@/constants/domains';
+
 /** Staging tenant portal — default when env is unset (no localhost in QR / apply links). */
 export const STAGING_TENANT_APP_URL = 'https://crossub-mobile-tenant.onrender.com';
 export const PROD_TENANT_APP_URL = 'https://crossub-mobile-tenant-prod.onrender.com';
 
 function isProdDeploymentHost(hostname: string): boolean {
-  return hostname.includes('-prod') || hostname.endsWith('.crossub.com.au');
+  const host = hostname.toLowerCase();
+  return (
+    host.includes('-prod') ||
+    PRODUCTION_CUSTOM_DOMAINS.some((domain) => host === domain || host.endsWith(`.${domain}`))
+  );
 }
 
 /** Public tenant app base URL for apply links, QR codes, and credential handoff. */
