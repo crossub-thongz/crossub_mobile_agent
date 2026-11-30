@@ -341,7 +341,7 @@ function PastTenancyRow({ group, ...h }: Handlers & { group: PropertyTenancyGrou
             ) : null}
           </div>
         </button>
-        <TenancyStatusBadge status={group.status} label={archived ? COPY.ARCHIVED_LABEL : COPY.ENDED} />
+        <TenancyStatusBadge status={group.status} label={group.statusLabel} />
         <TenancyActions group={group} {...h} />
       </div>
       {open ? (
