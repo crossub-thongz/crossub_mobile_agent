@@ -303,6 +303,81 @@ function liveRentForCurrentRows(
   return live;
 }
 
+function termDay(value?: string | null): string | null {
+  return dayKey(value);
+}
+
+/** Same start and end: one term, whether that is two co-tenants or a second copy of one agreement. */
+function sameAgreementWindow(
+  left: { leaseStartDate?: string | null; leaseEndDate?: string | null },
+  right: { leaseStartDate?: string | null; leaseEndDate?: string | null },
+): boolean {
+  const start = termDay(left.leaseStartDate);
+  return (
+    start != null &&
+    start === termDay(right.leaseStartDate) &&
+    termDay(left.leaseEndDate) === termDay(right.leaseEndDate)
+  );
+}
+
+function moneyMatches(left?: number | null, right?: number | null): boolean {
+  if (left == null && right == null) return true;
+  if (left == null || right == null) return false;
+  return left === right;
+}
+
+/**
+ * A later agreement for the same person replaces this one. The same start day does not:
+ * that is a co-tenant or a second copy of the term being moved into, not a renewal.
+ */
+function replacedByLaterAgreement(
+  lease: PropertyTenancyLease,
+  index: number,
+  live: readonly PropertyTenancyLease[],
+): boolean {
+  const start = termDay(lease.leaseStartDate);
+  return live.some((other, otherIndex) => {
+    if (otherIndex >= index) return false;
+    if (!isSamePortalParty(other.tenant, lease.tenant)) return false;
+    const otherStart = termDay(other.leaseStartDate);
+    return otherStart != null && start != null && otherStart > start;
+  });
+}
+
+/** A same-day copy that already has a passed vacate date is not the household moving in. */
+function sameStartAlreadyMovedOut(
+  lease: PropertyTenancyLease,
+  live: readonly PropertyTenancyLease[],
+): boolean {
+  if (!hasMovedOut(lease.vacateDate)) return false;
+  const start = termDay(lease.leaseStartDate);
+  if (!start) return false;
+  return live.some(
+    (other) =>
+      other !== lease &&
+      isSamePortalParty(other.tenant, lease.tenant) &&
+      termDay(other.leaseStartDate) === start &&
+      !hasMovedOut(other.vacateDate),
+  );
+}
+
+/**
+ * An ended row that repeats the current agreement's term, rent and bond is the same tenancy
+ * filed twice. The archive merge already hides that shape for snapshots; this hides the lease copy.
+ */
+function repeatsCurrentAgreement(
+  lease: PropertyTenancyLease,
+  current: readonly PropertyTenancyLease[],
+): boolean {
+  if (lease.status !== TENANCY_LEASE_STATUS.ENDED) return false;
+  return current.some(
+    (row) =>
+      sameAgreementWindow(lease, row) &&
+      moneyMatches(lease.rentWeekly, row.rentWeekly) &&
+      moneyMatches(lease.bondAmount, row.bondAmount),
+  );
+}
+
 /** Current + upcoming + past tenancies for the Tenancies section. */
 export function buildPropertyTenancyRows(
   record: PropertyTenancyOverview,
@@ -323,13 +398,20 @@ export function buildPropertyTenancyRows(
     leases,
     { incomingTenancyIds: pin?.incomingTenancyIds },
   );
-  // One person holding two current leases (an unclosed renewal) shows once: the newest.
-  const currentLeases = startedLeases.filter((lease, index, live) =>
-    live.every(
-      (earlier, earlierIndex) =>
-        earlierIndex >= index || !isSamePortalParty(earlier.tenant, lease.tenant),
-    ),
+  // A later start for the same person is a renewal that never closed the agreement it replaced.
+  // That older term drops to Past. The same start day stays: it is the household moving in.
+  // A co-tenant agreement on that same window stays too, even when `tenancyIds` only named one of them.
+  const currentLeases = startedLeases.filter(
+    (lease, index, live) =>
+      !replacedByLaterAgreement(lease, index, live) && !sameStartAlreadyMovedOut(lease, live),
   );
+  for (const lease of leases) {
+    if (currentLeases.includes(lease) || incomingLeases.includes(lease)) continue;
+    if (!isTenancyStatusLive(lease)) continue;
+    if (hasMovedOut(lease.vacateDate)) continue;
+    if (!currentLeases.some((current) => sameAgreementWindow(lease, current))) continue;
+    currentLeases.push(lease);
+  }
   const hasCurrentLease = currentLeases.length > 0;
   const isLeftoverContact = (contact: PropertyTenancyContact): boolean =>
     leases.some((other) => !currentLeases.includes(other) && isSamePortalParty(contact, other.tenant));
@@ -362,6 +444,11 @@ export function buildPropertyTenancyRows(
   for (const lease of leases) {
     const isCurrent = currentLeases.includes(lease);
     const isIncoming = incomingLeases.includes(lease);
+    if (!isCurrent && !isIncoming && repeatsCurrentAgreement(lease, currentLeases)) {
+      const shadow = archives.find((entry) => archiveCoversLease(entry, lease));
+      if (shadow) mergedArchives.add(shadow);
+      continue;
+    }
     const ownTerm = {
       leaseStartDate: orUndefined(lease.leaseStartDate),
       leaseEndDate: orUndefined(lease.leaseEndDate),
