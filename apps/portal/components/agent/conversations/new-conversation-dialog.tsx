@@ -21,7 +21,9 @@ import {
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import {
+  COMPOSER_ENTER_KEY,
   CONVERSATION_ACTION,
+  CONVERSATION_AI_DRAFT_INSTRUCTION_MIN_CHARS,
   CONVERSATION_APP_NAME,
   CONVERSATION_APP_RECIPIENTS,
   CONVERSATION_ATTACHMENT_LIMITS,
@@ -39,6 +41,7 @@ import {
 import { useConversationAction } from '@/hooks/use-agent-conversations';
 import {
   createAgentConversation,
+  draftNewAgentConversation,
   replyToAgentConversation,
   type AgentConversationAttachmentUpload,
   type AgentConversationDetail,
@@ -86,6 +89,7 @@ export function NewConversationDialog({
   const [body, setBody] = useState('');
   const [attachments, setAttachments] = useState<readonly AgentConversationAttachmentUpload[]>([]);
   const [linking, setLinking] = useState(false);
+  const [instruction, setInstruction] = useState('');
   const busy = pending !== null || linking;
   const isApp = channel === CONVERSATION_REPLY_CHANNEL.APP;
   const writingToTenants = !isApp && recipient === CONVERSATION_RECIPIENT.TENANT;
@@ -170,6 +174,28 @@ export function NewConversationDialog({
     const text = toPlainTextBody(template.body);
     setBody((current) => (current.trim() ? `${current.trimEnd()}\n\n${text}` : text));
     if (!subject.trim() && template.subject) setSubject(template.subject);
+  };
+
+  const propertyChosen = propertyId !== CONVERSATION_SELECT_PROMPT_VALUE;
+  const canDraft = propertyChosen && instruction.trim().length >= CONVERSATION_AI_DRAFT_INSTRUCTION_MIN_CHARS;
+
+  /** Cros writes the email from the instruction. A typed subject is kept; the body is replaced. */
+  const crosDraft = async () => {
+    if (!canDraft) return;
+    const typedSubject = subject.trim();
+    const result = await run(CONVERSATION_ACTION.DRAFT, () =>
+      draftNewAgentConversation({
+        propertyId,
+        recipient,
+        instruction: instruction.trim(),
+        ...(typedSubject ? { subject: typedSubject } : {}),
+      }),
+    );
+    if (!result) return;
+    setBody(result.bodyText);
+    if (!typedSubject && result.subject.trim()) setSubject(result.subject);
+    if (result.notice) toast.message(result.notice);
+    else toast.success(CONVERSATIONS_COPY.crosNewDrafted);
   };
 
   const submit = async () => {
@@ -335,6 +361,45 @@ export function NewConversationDialog({
               onChange={(e) => setSubject(e.target.value)}
             />
           </div>
+
+          {isApp ? null : (
+            <div>
+              <FieldLabel htmlFor="compose-cros">{CONVERSATIONS_COPY.crosNewLabel}</FieldLabel>
+              <div className="flex gap-2">
+                <Input
+                  id="compose-cros"
+                  placeholder={CONVERSATIONS_COPY.crosNewPlaceholder}
+                  value={instruction}
+                  disabled={busy}
+                  onChange={(e) => setInstruction(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === COMPOSER_ENTER_KEY) {
+                      e.preventDefault();
+                      void crosDraft();
+                    }
+                  }}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="shrink-0 gap-1.5"
+                  disabled={busy || !canDraft}
+                  onClick={() => void crosDraft()}
+                >
+                  {pending === CONVERSATION_ACTION.DRAFT ? (
+                    <Loader2 className="size-4 animate-spin" />
+                  ) : (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src="/cros-logo.png" alt="" className="size-4 object-contain" />
+                  )}
+                  {CONVERSATIONS_COPY.crosNewButton}
+                </Button>
+              </div>
+              {propertyChosen ? null : (
+                <p className="text-muted-foreground mt-1 text-[11px]">{CONVERSATIONS_COPY.crosNewNeedsProperty}</p>
+              )}
+            </div>
+          )}
 
           <div>
             <FieldLabel htmlFor="compose-body">{CONVERSATIONS_COPY.composeBodyLabel}</FieldLabel>

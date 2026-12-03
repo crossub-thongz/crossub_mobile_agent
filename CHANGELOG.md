@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-02
+
+### Added
+- New conversation form: "Draft with Cros" writes the email from a short instruction, using the chosen property and recipient; a typed subject is kept
+- API contract `^0.82.0` for the new draft route
+
 ## 2026-11-29
 
 ### Changed

@@ -20,6 +20,8 @@ export type AgentConversationWorkflowOption = components['schemas']['WorkflowOpt
 export type AgentConversationWorkflowLink = components['schemas']['ConversationWorkflowLinkResponseDto'];
 export type AgentConversationAiDraftInput = components['schemas']['AgentConversationAiDraftRequestDto'];
 export type AgentConversationAiDraft = components['schemas']['AgentConversationAiDraftDto'];
+export type AgentNewConversationAiDraftInput = components['schemas']['AgentNewConversationAiDraftRequestDto'];
+export type AgentNewConversationAiDraft = components['schemas']['AgentNewConversationAiDraftDto'];
 export type AgentConversationListQuery = NonNullable<
   operations['AgentConversationController_list']['parameters']['query']
 >;
@@ -137,4 +139,12 @@ export async function draftAgentConversationReply(
     body,
   });
   return unwrapCrossubResult(result, "Couldn't draft a reply");
+}
+
+/** A draft for an email that has no thread yet. Nothing is sent or stored. */
+export async function draftNewAgentConversation(
+  body: AgentNewConversationAiDraftInput,
+): Promise<AgentNewConversationAiDraft> {
+  const result = await crossub.POST('/agent/conversations/ai-draft', { body });
+  return unwrapCrossubResult(result, "Couldn't draft the email");
 }
