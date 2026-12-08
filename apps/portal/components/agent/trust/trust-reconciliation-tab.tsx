@@ -5,7 +5,6 @@ import { useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 
 import { FilterChips } from '@/components/agent/filter-chips';
-import { TrustBankBalancesPanel } from '@/components/agent/trust/trust-bank-balances-panel';
 import { TrustBankStatementTab } from '@/components/agent/trust/trust-bank-statement-tab';
 import { TrustReconAdjustmentsPanel } from '@/components/agent/trust/trust-recon-adjustments-panel';
 import { TrustRecordBankBalancePanel } from '@/components/agent/trust/trust-record-bank-balance-panel';
@@ -206,12 +205,6 @@ function MonthEndView({
         ) : null}
       </div>
       <TrustReconAdjustmentsPanel
-        agencyId={agencyId}
-        bankAccountId={bankAccountId}
-        refreshKey={changes}
-        onChanged={onChanged}
-      />
-      <TrustBankBalancesPanel
         agencyId={agencyId}
         bankAccountId={bankAccountId}
         refreshKey={changes}

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-08
+
+### Changed
+- Trust reconciliation: the bank balance button reads "Save"
+
+### Removed
+- Trust reconciliation: the "Recorded bank balances" list at the bottom of the page; the bank balance comes from the Statement date and Bank statement balance boxes only
+
 ## 2026-12-02
 
 ### Added

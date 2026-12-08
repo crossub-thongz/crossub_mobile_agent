@@ -141,6 +141,4 @@ export const TRUST_RECONCILIATION_PHASE5_COPY = {
   deposits: 'Deposits',
   withdrawals: 'Withdrawals',
   noItems: 'Everything is matched.',
-  checkedAt: 'At the check',
-  checkedDifference: (amount: string) => `Bank − cash book then: ${amount}`,
 } as const;
