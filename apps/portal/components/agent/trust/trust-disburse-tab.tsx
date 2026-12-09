@@ -346,12 +346,22 @@ export function TrustDisburseTab({
                             ) : null}
                           </p>
                         ) : null}
-                        {c.billsDueCount > 0 || c.pendingFeeCents > 0 ? (
-                          <p className="mt-0.5 text-xs text-amber-600">
-                            {COPY.unpaidWarning(
-                              c.billsDueCount,
-                              c.pendingFeeCents > 0 ? formatCents(c.pendingFeeCents) : null,
+                        {c.billsDueCount > 0 ? (
+                          <p
+                            className={cn(
+                              'mt-0.5 text-xs',
+                              c.availableToPayCents > 0 ? 'text-muted-foreground' : 'text-amber-600',
                             )}
+                          >
+                            {(c.availableToPayCents > 0 ? COPY.billsPaidFirst : COPY.billsExceedFunds)(
+                              c.billsDueCount,
+                              formatCents(c.billsDueCents),
+                            )}
+                          </p>
+                        ) : null}
+                        {c.pendingFeeCents > 0 ? (
+                          <p className="mt-0.5 text-xs text-amber-600">
+                            {COPY.feesPending(formatCents(c.pendingFeeCents))}
                           </p>
                         ) : null}
                       </td>

@@ -1,7 +1,6 @@
 'use client';
 
 import { Loader2 } from 'lucide-react';
-import { useEffect } from 'react';
 
 import { TrustPanel } from '@/components/agent/trust/trust-ui';
 import { Button } from '@/components/ui/button';
@@ -14,14 +13,10 @@ import { formatCents, formatTrustDate, trustTodayKey } from '@/lib/trust-account
 import { cn } from '@/lib/utils';
 import { apiErrorMessage } from '@/lib/utils/api-error-message';
 
-/** The balance in the box against the cash book on the statement date. Zero difference is reconciled. */
-export type TrustBankBalanceCheck = { date: string; differenceCents: number };
-
 /**
  * Save the bank statement balance for a day the agent picks (today or earlier, inside `minDate` ..
  * `maxDate` when given). The cash book on that day is read from the API and set against the
- * balance being typed, so the difference shows before anything is saved. `onCheckChange` reports
- * that comparison as it changes, and null once there is none to show.
+ * balance being typed, so the difference shows before anything is saved.
  */
 export function TrustRecordBankBalancePanel({
   agencyId,
@@ -30,7 +25,6 @@ export function TrustRecordBankBalancePanel({
   minDate,
   maxDate,
   onDateChange,
-  onCheckChange,
   balanceInput,
   onBalanceInputChange,
   typedCents,
@@ -45,7 +39,6 @@ export function TrustRecordBankBalancePanel({
   minDate?: string;
   maxDate?: string;
   onDateChange: (date: string) => void;
-  onCheckChange?: (check: TrustBankBalanceCheck | null) => void;
   balanceInput: string;
   onBalanceInputChange: (value: string) => void;
   /** The typed balance in cents, null until it parses. */
@@ -63,11 +56,6 @@ export function TrustRecordBankBalancePanel({
   // The previous day's figure stays in the hook while the next loads; only show the one asked for.
   const cashBookCents = cashBook.data?.date === date ? cashBook.data.cashBookBalanceCents : null;
   const differenceCents = typedCents != null && cashBookCents != null ? typedCents - cashBookCents : null;
-
-  useEffect(() => {
-    onCheckChange?.(differenceCents == null ? null : { date, differenceCents });
-  }, [onCheckChange, date, differenceCents]);
-  useEffect(() => () => onCheckChange?.(null), [onCheckChange]);
 
   return (
     <TrustPanel title={COPY.recordTitle}>

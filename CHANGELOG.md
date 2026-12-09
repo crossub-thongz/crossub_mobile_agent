@@ -3,15 +3,20 @@
 ## 2026-12-09
 
 ### Added
+- Trust reconciliation: a Three-way reconciliation result under the Bank statement, Cash book and Trust ledgers cards
+- Trust reconciliation: each period in the list says Current period, Awaiting reconciliation or Reconciled on a date
 - Trust Transactions: "Import Transactions" button beside Tenant receipt and New transaction, opening the bank lines
 - Trust Transactions: Property column
 - Trust Invoices: Type column showing the invoice kind
 
 ### Changed
+- Trust reconciliation: the four top cards show the account today (current cash book balance, trust ledger balance, latest bank statement balance, last reconciled period) and no longer change with the month picked
+- Trust reconciliation: the third card is Trust ledgers (ledger trial balance, unallocated opening, total); bank rows read Outstanding deposits, Outstanding payments and Adjusted bank balance
+- Trust disbursement: a row says its bills due are paid 1st, and To pay is what is left for the owner after them
 - Trust Transactions: the action buttons sit above the search bar
 - Trust Transactions: a reversed transaction says "Reversed by #N" in its row and a reversal says "Reversal", each with its own transaction number
 - Trust Transactions: a long description, party or property fades out on one line
-- Trust reconciliation: the month's figures and the Bank statement card compare the balance typed with the cash book on the statement date
+- Trust reconciliation: the month's figures compare the balance typed with the cash book on the statement date
 - Trust reconciliation: the statement date stays inside the month being viewed; Lock month needs the month's last day
 - API contract `^0.83.0` for the transaction's properties
 

@@ -5,10 +5,7 @@ import { useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 
 import { TrustReconAdjustmentsPanel } from '@/components/agent/trust/trust-recon-adjustments-panel';
-import {
-  TrustRecordBankBalancePanel,
-  type TrustBankBalanceCheck,
-} from '@/components/agent/trust/trust-record-bank-balance-panel';
+import { TrustRecordBankBalancePanel } from '@/components/agent/trust/trust-record-bank-balance-panel';
 import {
   TrustLoadError,
   TrustLoading,
@@ -29,10 +26,8 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
-  TRUST_BANK_RECONCILIATION_STATUS,
   TRUST_RECONCILIATION_COPY as COPY,
   TRUST_RECONCILIATION_SUMMARY_COPY as SUMMARY_COPY,
-  TRUST_TONE_TEXT,
   TRUST_RECONCILIATION_STATUS,
   TRUST_RECONCILIATION_STATUS_LABEL,
   TRUST_RECONCILIATION_STATUS_TONE,
@@ -51,30 +46,42 @@ import {
   lockTrustReconciliationMonth,
   recordTrustBankBalance,
   revokeTrustReconciliationLock,
+  type TrustBankBalance,
   type TrustOverview,
   type TrustReconciliationFigures,
   type TrustReconciliationItem,
   type TrustReconciliationMonth,
 } from '@/lib/crossub-api/agent-trust-client';
-import { centsToDollarsInput, formatCents, formatTrustDate, parseDollarsToCents } from '@/lib/trust-accounting';
+import {
+  centsToDollarsInput,
+  formatCents,
+  formatTrustDate,
+  parseDollarsToCents,
+  trustTodayKey,
+} from '@/lib/trust-accounting';
 import { cn, formatDate } from '@/lib/utils';
 import { apiErrorMessage } from '@/lib/utils/api-error-message';
 import { trustReconciliationBanner } from '@/utils/trust-overview';
 import { trustFolioBalancesCents, trustMonthAsAtKey } from '@/utils/trust-reconciliation';
 
-const WARN_TEXT = TRUST_TONE_TEXT.WARN;
-
 /**
- * `check` is the statement date and balance in the boxes below, against the cash book on that day
- * (Daniel 08/12/2026: the card follows the statement date). Without one, the latest saved day shows.
+ * The trust account as it stands today (Daniel's Reconciliation design, 08/12/2026, section 2).
+ * These four cards never follow the month picked below: the cash book and ledger balances are
+ * every posting to date, the bank balance is the latest one saved, and the last reconciled period
+ * is the latest locked month with the closing balance it was locked on.
  */
-function ReconciliationSummary({ overview, check }: { overview: TrustOverview; check: TrustBankBalanceCheck | null }) {
-  const rec = overview.trustBankAccount.reconciliation;
+function ReconciliationSummary({
+  overview,
+  latestBalance,
+  lastClosingCents,
+}: {
+  overview: TrustOverview;
+  latestBalance: TrustBankBalance | null;
+  lastClosingCents: number | null;
+}) {
   const banner = trustReconciliationBanner(overview);
-  const unallocated = overview.openingUnallocatedCents !== 0;
-  const asAt = check ? check.date : rec.asAt;
-  const outByCents = check ? Math.abs(check.differenceCents) : (rec.outByCents ?? 0);
-  const reconciled = check ? check.differenceCents === 0 : rec.status === TRUST_BANK_RECONCILIATION_STATUS.RECONCILED;
+  const today = formatTrustDate(trustTodayKey());
+  const lastLocked = overview.reconciliation.lastLockedLabel;
   return (
     <div className="space-y-3">
       {banner ? (
@@ -84,31 +91,32 @@ function ReconciliationSummary({ overview, check }: { overview: TrustOverview; c
         </p>
       ) : null}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <TrustStat label={SUMMARY_COPY.cashbookClosing} value={formatCents(overview.cashBookBalanceCents)} />
-        <TrustStat label={SUMMARY_COPY.allocatedFolios} value={formatCents(overview.ledgerBalanceCents)} />
         <TrustStat
-          label={SUMMARY_COPY.unallocatedOpening}
-          value={formatCents(overview.openingUnallocatedCents)}
-          tone={unallocated ? WARN_TEXT : undefined}
+          label={SUMMARY_COPY.cashBookBalance}
+          value={formatCents(overview.cashBookBalanceCents)}
+          hint={SUMMARY_COPY.asAt(today)}
         />
         <TrustStat
-          label={SUMMARY_COPY.bankStatement}
-          value={
-            !asAt
-              ? SUMMARY_COPY.notEntered
-              : reconciled
-                ? SUMMARY_COPY.reconciled
-                : SUMMARY_COPY.outBy(formatCents(outByCents))
-          }
-          tone={reconciled ? TRUST_TONE_TEXT.GOOD : WARN_TEXT}
-          hint={asAt ? SUMMARY_COPY.asAt(formatTrustDate(asAt)) : undefined}
+          label={SUMMARY_COPY.ledgerBalance}
+          value={formatCents(overview.ledgerBalanceCents)}
+          hint={SUMMARY_COPY.asAt(today)}
+        />
+        <TrustStat
+          label={SUMMARY_COPY.latestBankBalance}
+          value={latestBalance ? formatCents(latestBalance.balanceCents) : SUMMARY_COPY.notEntered}
+          hint={latestBalance ? SUMMARY_COPY.statementDate(formatTrustDate(latestBalance.date)) : undefined}
+        />
+        <TrustStat
+          label={SUMMARY_COPY.lastReconciled}
+          value={lastLocked ?? SUMMARY_COPY.noneYet}
+          hint={lastLocked && lastClosingCents != null ? SUMMARY_COPY.closingBalance(formatCents(lastClosingCents)) : undefined}
         />
       </div>
     </div>
   );
 }
 
-/** Reconciliation: the account's position on top, then the month's check and month-end closing. */
+/** Reconciliation: the account's position today on top, then each month's three-way check and closing. */
 export function TrustReconciliationTab({
   agencyId,
   bankAccountId,
@@ -117,16 +125,32 @@ export function TrustReconciliationTab({
   bankAccountId: string;
 }) {
   const overview = useTrustOverview(agencyId, bankAccountId);
-  const [check, setCheck] = useState<TrustBankBalanceCheck | null>(null);
+  const [changes, setChanges] = useState(0);
+  const latestBalance = useTrustResource(`${agencyId}:${bankAccountId}:latest-balance:${changes}`, () =>
+    fetchTrustBankBalances(agencyId, bankAccountId),
+  ).data?.rows[0];
+  const lastLockedMonth = overview.data?.reconciliation.lastLockedMonth ?? null;
+  const lastLocked = useTrustResource(
+    lastLockedMonth ? `${agencyId}:${bankAccountId}:last-locked:${lastLockedMonth}:${changes}` : null,
+    () => fetchTrustReconciliationFigures(agencyId, bankAccountId, lastLockedMonth as string),
+  ).data;
 
   return (
     <div className="space-y-4">
-      {overview.data ? <ReconciliationSummary overview={overview.data} check={check} /> : null}
+      {overview.data ? (
+        <ReconciliationSummary
+          overview={overview.data}
+          latestBalance={latestBalance ?? null}
+          lastClosingCents={lastLocked && lastLocked.month === lastLockedMonth ? lastLocked.cashBook.closingCents : null}
+        />
+      ) : null}
       <MonthEndView
         agencyId={agencyId}
         bankAccountId={bankAccountId}
-        onChanged={overview.reload}
-        onCheckChange={setCheck}
+        onChanged={() => {
+          overview.reload();
+          setChanges((n) => n + 1);
+        }}
       />
     </div>
   );
@@ -136,12 +160,10 @@ function MonthEndView({
   agencyId,
   bankAccountId,
   onChanged: onFiguresChanged,
-  onCheckChange,
 }: {
   agencyId: string;
   bankAccountId: string;
   onChanged: () => void;
-  onCheckChange: (check: TrustBankBalanceCheck | null) => void;
 }) {
   const months = useTrustResource(`${agencyId}:${bankAccountId}`, () =>
     fetchTrustReconciliationMonths(agencyId, bankAccountId),
@@ -184,11 +206,20 @@ function MonthEndView({
                     type="button"
                     onClick={() => setPickedMonth(m.month)}
                     className={cn(
-                      'flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-sm',
+                      'flex w-full items-start justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-sm',
                       m.month === month ? 'bg-primary/10 text-primary' : 'hover:bg-secondary/60',
                     )}
                   >
-                    <span className="font-medium">{m.label}</span>
+                    <span className="min-w-0">
+                      <span className="block font-medium">{m.label}</span>
+                      <span className="text-muted-foreground block text-xs font-normal">
+                        {m.lockedAt
+                          ? COPY.monthReconciledOn(formatDate(m.lockedAt))
+                          : m.isCurrentMonth
+                            ? COPY.monthCurrent
+                            : COPY.monthAwaiting}
+                      </span>
+                    </span>
                     <TrustPill className={TRUST_RECONCILIATION_STATUS_TONE[m.status]}>
                       {TRUST_RECONCILIATION_STATUS_LABEL[m.status]}
                     </TrustPill>
@@ -207,7 +238,6 @@ function MonthEndView({
             month={month}
             monthInfo={list.find((m) => m.month === month) ?? null}
             onChanged={onChanged}
-            onCheckChange={onCheckChange}
           />
         ) : null}
       </div>
@@ -269,14 +299,12 @@ function MonthFigures({
   month,
   monthInfo,
   onChanged,
-  onCheckChange,
 }: {
   agencyId: string;
   bankAccountId: string;
   month: string;
   monthInfo: TrustReconciliationMonth | null;
   onChanged: () => void;
-  onCheckChange: (check: TrustBankBalanceCheck | null) => void;
 }) {
   const [revoking, setRevoking] = useState(false);
   // The statement date and balance are the agent's alone (Daniel 25/11/2026): they open on the
@@ -436,7 +464,6 @@ function MonthFigures({
           minDate={dateWindow?.min}
           maxDate={dateWindow?.max}
           onDateChange={setDateEdit}
-          onCheckChange={onCheckChange}
           balanceInput={balanceInput}
           onBalanceInputChange={setBalanceEdit}
           typedCents={typedCents}
@@ -477,13 +504,19 @@ function MonthFigures({
             <Row label={COPY.closing} value={formatCents(cashBook.closingCents)} strong />
           </dl>
         </TrustPanel>
-        <TrustPanel title={COPY.result}>
+        <TrustPanel title={COPY.ledgers}>
           <dl className="text-sm">
             <Row label={COPY.folios} value={formatCents(trustFolioBalancesCents(folios))} />
             {/* D136: the opening balance not on a ledger counts on the ledger side. */}
-            {folios.openingUnallocatedCents !== 0 ? (
-              <Row label={COPY.openingUnallocated} value={formatCents(folios.openingUnallocatedCents)} />
-            ) : null}
+            <Row label={COPY.openingUnallocated} value={formatCents(folios.openingUnallocatedCents)} />
+            <Row label={COPY.ledgerTotal} value={formatCents(folios.totalCents)} strong />
+          </dl>
+        </TrustPanel>
+      </div>
+
+      <TrustPanel title={COPY.threeWay}>
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <dl className="grid min-w-64 flex-1 gap-x-8 text-sm sm:grid-cols-2">
             <Row
               label={COPY.bankVsCashBook}
               value={result.bankVsCashBookCents == null ? '—' : formatCents(result.bankVsCashBookCents)}
@@ -492,7 +525,7 @@ function MonthFigures({
           </dl>
           <p
             className={cn(
-              'mt-3 text-sm font-semibold',
+              'text-sm font-semibold',
               result.isReconciled == null
                 ? 'text-muted-foreground font-normal'
                 : result.isReconciled
@@ -506,8 +539,8 @@ function MonthFigures({
                 ? COPY.reconciled
                 : COPY.outBy(formatCents(result.bankVsCashBookCents ?? result.cashBookVsFoliosCents))}
           </p>
-        </TrustPanel>
-      </div>
+        </div>
+      </TrustPanel>
 
       <TrustPanel title={PHASE5_COPY.unreconciledItems}>
         {bank.unreconciledDeposits.length + bank.unreconciledWithdrawals.length === 0 ? (

@@ -504,14 +504,15 @@ export const TRUST_DISBURSE_SUMMARY_COPY = {
 } as const;
 
 export const TRUST_RECONCILIATION_SUMMARY_COPY = {
-  cashbookClosing: 'Cashbook closing',
-  allocatedFolios: 'Allocated folios',
-  unallocatedOpening: 'Unallocated opening',
-  bankStatement: 'Bank statement',
+  cashBookBalance: 'Current cash book balance',
+  ledgerBalance: 'Trust ledger balance',
+  latestBankBalance: 'Latest bank statement balance',
+  lastReconciled: 'Last reconciled period',
   notEntered: 'Not entered',
-  reconciled: 'Reconciled',
+  noneYet: 'None yet',
   asAt: (date: string) => `As at ${date}`,
-  outBy: (amount: string) => `Out by ${amount}`,
+  statementDate: (date: string) => `Statement date: ${date}`,
+  closingBalance: (amount: string) => `Closing balance: ${amount}`,
   monthOpen: (label: string) => `${label} is open.`,
   noBankBalance: 'No bank statement balance has been recorded.',
   bankOutBy: (amount: string) => `Bank is out by ${amount}.`,
@@ -770,7 +771,7 @@ export const TRUST_DISBURSE_PARTY_COPY: Record<
     disburse: (count) => `Disburse ${count} owner${count === 1 ? '' : 's'}`,
     confirmTitle: 'Disburse to owners',
     confirmBody: (count) =>
-      `Posts fees, pays due bills, pays out ${count} owner${count === 1 ? '' : 's'} and leaves each owner statement in Pending mail.`,
+      `Pays the bills due by the disbursement date, then pays out ${count} owner${count === 1 ? '' : 's'} and leaves each owner statement in Pending mail.`,
     noneSelected: 'Select at least one owner',
   },
   SUPPLIER: {
@@ -790,10 +791,13 @@ export const TRUST_DISBURSE_COPY = {
   balance: 'Balance',
   billsDue: 'Bills due',
   available: 'To pay',
-  unpaidWarning: (bills: number, fees: string | null) =>
-    `${bills > 0 ? `${bills} bill${bills === 1 ? '' : 's'} due` : ''}${bills > 0 && fees ? ' and ' : ''}${
-      fees ? `${fees} fees` : ''
-    } still pending. Disburse won't pay them, pay them from the owner folio 1st.`,
+  /** Daniel 08/12/2026: Disburse pays the bills due first; "To pay" is what is left for the owner. */
+  billsPaidFirst: (bills: number, amount: string) =>
+    `${bills} bill${bills === 1 ? '' : 's'} due, ${amount}, paid 1st.`,
+  billsExceedFunds: (bills: number, amount: string) =>
+    `${bills} bill${bills === 1 ? '' : 's'} due, ${amount}, leave${bills === 1 ? 's' : ''} nothing to pay out. Pay ${bills === 1 ? 'it' : 'them'} from the owner folio.`,
+  feesPending: (fees: string) =>
+    `${fees} fees still pending. Disburse won't collect them, collect them from the owner folio 1st.`,
   nextDue: 'Next due',
   date: 'Disbursement date',
   selectAll: 'Select all payable',
@@ -860,27 +864,32 @@ export const TRUST_STATEMENT_EMAIL_COPY = {
 } as const;
 
 export const TRUST_RECONCILIATION_COPY = {
-  months: 'Months',
+  months: 'Reconciliation periods',
+  monthCurrent: 'Current period',
+  monthAwaiting: 'Awaiting reconciliation',
+  monthReconciledOn: (date: string) => `Reconciled on ${date}`,
   noMonths: 'No months yet.',
   monthToLock: (label: string) => `Next to lock: ${label}`,
   lockedBy: (name: string | null | undefined, at: string) =>
     name ? `Locked by ${name} on ${at}` : `Locked on ${at}`,
   asAt: (date: string) => `As at ${date}`,
-  bank: 'Bank',
+  bank: 'Bank statement',
   statementBalance: 'Bank statement balance',
   suggested: (amount: string) => `Balances at ${amount}`,
-  unpresentedDeposits: 'Deposits not yet on the statement',
-  unpresentedWithdrawals: 'Withdrawals not yet on the statement',
-  reconciledBalance: 'Reconciled bank balance',
+  unpresentedDeposits: 'Outstanding deposits',
+  unpresentedWithdrawals: 'Outstanding payments',
+  reconciledBalance: 'Adjusted bank balance',
   cashBook: 'Cash book',
   broughtForward: 'Brought forward',
   receipts: (count: number) => `Receipts (${count})`,
   withdrawals: (count: number) => `Withdrawals (${count})`,
-  closing: 'Closing',
-  folios: 'Ledger total',
+  closing: 'Closing balance',
+  ledgers: 'Trust ledgers',
+  folios: 'Ledger trial balance',
+  ledgerTotal: 'Total ledger balance',
+  threeWay: 'Three-way reconciliation',
   /** D136: counts with the ledger total against the cash book. */
   openingUnallocated: 'Opening balance (not allocated to a folio)',
-  result: 'Result',
   reconciled: 'Reconciled',
   outBy: (amount: string) => `Out by ${amount}`,
   bankVsCashBook: 'Bank vs cash book',
