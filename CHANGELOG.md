@@ -1,5 +1,24 @@
 # Changelog
 
+## 2026-12-09
+
+### Added
+- Trust Transactions: "Import Transactions" button beside Tenant receipt and New transaction, opening the bank lines
+- Trust Transactions: Property column
+- Trust Invoices: Type column showing the invoice kind
+
+### Changed
+- Trust Transactions: the action buttons sit above the search bar
+- Trust Transactions: a reversed transaction says "Reversed by #N" in its row and a reversal says "Reversal", each with its own transaction number
+- Trust Transactions: a long description, party or property fades out on one line
+- Trust reconciliation: the month's figures and the Bank statement card compare the balance typed with the cash book on the statement date
+- Trust reconciliation: the statement date stays inside the month being viewed; Lock month needs the month's last day
+- API contract `^0.83.0` for the transaction's properties
+
+### Removed
+- Trust Transactions: Status and Method columns
+- Trust reconciliation: the Bank lines view (now Import Transactions on the Transactions page)
+
 ## 2026-12-08
 
 ### Changed

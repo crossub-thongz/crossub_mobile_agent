@@ -107,6 +107,7 @@ export function TrustInvoicesView({
               <tr>
                 <th className={TRUST_TABLE_HEAD_CLASS}>{COPY.number}</th>
                 <th className={TRUST_TABLE_HEAD_CLASS}>{COPY.tenant}</th>
+                <th className={TRUST_TABLE_HEAD_CLASS}>{COPY.type}</th>
                 <th className={cn(TRUST_TABLE_HEAD_CLASS, 'hidden lg:table-cell')}>{COPY.from}</th>
                 <th className={cn(TRUST_TABLE_HEAD_CLASS, 'hidden md:table-cell')}>{COPY.dueDate}</th>
                 <th className={cn(TRUST_TABLE_HEAD_CLASS, 'text-right')}>{COPY.outstanding}</th>
@@ -125,6 +126,7 @@ export function TrustInvoicesView({
                     <p className="font-medium">{invoice.tenantLedger.name}</p>
                     <p className="text-muted-foreground text-xs">{invoice.details}</p>
                   </td>
+                  <td className={TRUST_TABLE_CELL_CLASS}>{invoice.accountCode.name}</td>
                   <td className={cn(TRUST_TABLE_CELL_CLASS, 'hidden lg:table-cell')}>
                     <p>{invoice.beneficiaryLedger.name}</p>
                     <p className="text-muted-foreground text-xs">{invoice.property?.referenceAddress ?? '—'}</p>

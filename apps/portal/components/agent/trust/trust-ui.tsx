@@ -1,7 +1,7 @@
 'use client';
 
 import { Download, Loader2, Mail, Search } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
@@ -79,6 +79,37 @@ export function TrustStat({
       <p className={cn('mt-1.5 text-2xl font-semibold tracking-tight tabular-nums', tone)}>{value}</p>
       {hint ? <p className="text-muted-foreground mt-1 text-xs">{hint}</p> : null}
     </div>
+  );
+}
+
+/** The soft fade on the right edge of a line that does not fit. */
+const TRUST_FADE_MASK_CLASS = '[mask-image:linear-gradient(to_right,black_calc(100%-2.5rem),transparent)]';
+
+/**
+ * One line of table text that fades out at the right when it does not fit, so a long value never
+ * wraps into or over the rows around it. The fade shows only when the text is really cut; the full
+ * text is then on hover.
+ */
+export function TrustFadeText({ text, className }: { text: string; className?: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [clipped, setClipped] = useState(false);
+  useEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    const measure = () => setClipped(element.scrollWidth > element.clientWidth + 1);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [text]);
+  return (
+    <span
+      ref={ref}
+      title={clipped ? text : undefined}
+      className={cn('block overflow-hidden whitespace-nowrap', clipped && TRUST_FADE_MASK_CLASS, className)}
+    >
+      {text}
+    </span>
   );
 }
 

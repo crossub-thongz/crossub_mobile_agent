@@ -4,10 +4,11 @@ import { AlertTriangle, Loader2, Lock, LockOpen } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 
-import { FilterChips } from '@/components/agent/filter-chips';
-import { TrustBankStatementTab } from '@/components/agent/trust/trust-bank-statement-tab';
 import { TrustReconAdjustmentsPanel } from '@/components/agent/trust/trust-recon-adjustments-panel';
-import { TrustRecordBankBalancePanel } from '@/components/agent/trust/trust-record-bank-balance-panel';
+import {
+  TrustRecordBankBalancePanel,
+  type TrustBankBalanceCheck,
+} from '@/components/agent/trust/trust-record-bank-balance-panel';
 import {
   TrustLoadError,
   TrustLoading,
@@ -31,10 +32,7 @@ import {
   TRUST_BANK_RECONCILIATION_STATUS,
   TRUST_RECONCILIATION_COPY as COPY,
   TRUST_RECONCILIATION_SUMMARY_COPY as SUMMARY_COPY,
-  TRUST_RECONCILIATION_VIEW,
-  TRUST_RECONCILIATION_VIEWS,
   TRUST_TONE_TEXT,
-  type TrustReconciliationView,
   TRUST_RECONCILIATION_STATUS,
   TRUST_RECONCILIATION_STATUS_LABEL,
   TRUST_RECONCILIATION_STATUS_TONE,
@@ -66,11 +64,17 @@ import { trustFolioBalancesCents, trustMonthAsAtKey } from '@/utils/trust-reconc
 
 const WARN_TEXT = TRUST_TONE_TEXT.WARN;
 
-function ReconciliationSummary({ overview }: { overview: TrustOverview }) {
+/**
+ * `check` is the statement date and balance in the boxes below, against the cash book on that day
+ * (Daniel 08/12/2026: the card follows the statement date). Without one, the latest saved day shows.
+ */
+function ReconciliationSummary({ overview, check }: { overview: TrustOverview; check: TrustBankBalanceCheck | null }) {
   const rec = overview.trustBankAccount.reconciliation;
   const banner = trustReconciliationBanner(overview);
   const unallocated = overview.openingUnallocatedCents !== 0;
-  const reconciled = rec.status === TRUST_BANK_RECONCILIATION_STATUS.RECONCILED;
+  const asAt = check ? check.date : rec.asAt;
+  const outByCents = check ? Math.abs(check.differenceCents) : (rec.outByCents ?? 0);
+  const reconciled = check ? check.differenceCents === 0 : rec.status === TRUST_BANK_RECONCILIATION_STATUS.RECONCILED;
   return (
     <div className="space-y-3">
       {banner ? (
@@ -90,21 +94,21 @@ function ReconciliationSummary({ overview }: { overview: TrustOverview }) {
         <TrustStat
           label={SUMMARY_COPY.bankStatement}
           value={
-            !rec.asAt
+            !asAt
               ? SUMMARY_COPY.notEntered
               : reconciled
                 ? SUMMARY_COPY.reconciled
-                : SUMMARY_COPY.outBy(formatCents(rec.outByCents ?? 0))
+                : SUMMARY_COPY.outBy(formatCents(outByCents))
           }
           tone={reconciled ? TRUST_TONE_TEXT.GOOD : WARN_TEXT}
-          hint={rec.asAt ? SUMMARY_COPY.asAt(formatTrustDate(rec.asAt)) : undefined}
+          hint={asAt ? SUMMARY_COPY.asAt(formatTrustDate(asAt)) : undefined}
         />
       </div>
     </div>
   );
 }
 
-/** Reconciliation: the month's position on top, then month-end closing or the bank statement import. */
+/** Reconciliation: the account's position on top, then the month's check and month-end closing. */
 export function TrustReconciliationTab({
   agencyId,
   bankAccountId,
@@ -113,17 +117,17 @@ export function TrustReconciliationTab({
   bankAccountId: string;
 }) {
   const overview = useTrustOverview(agencyId, bankAccountId);
-  const [view, setView] = useState<TrustReconciliationView>(TRUST_RECONCILIATION_VIEW.MONTH_END);
+  const [check, setCheck] = useState<TrustBankBalanceCheck | null>(null);
 
   return (
     <div className="space-y-4">
-      {overview.data ? <ReconciliationSummary overview={overview.data} /> : null}
-      <FilterChips options={TRUST_RECONCILIATION_VIEWS} value={view} onChange={setView} />
-      {view === TRUST_RECONCILIATION_VIEW.BANK_STATEMENT ? (
-        <TrustBankStatementTab agencyId={agencyId} bankAccountId={bankAccountId} />
-      ) : (
-        <MonthEndView agencyId={agencyId} bankAccountId={bankAccountId} onChanged={overview.reload} />
-      )}
+      {overview.data ? <ReconciliationSummary overview={overview.data} check={check} /> : null}
+      <MonthEndView
+        agencyId={agencyId}
+        bankAccountId={bankAccountId}
+        onChanged={overview.reload}
+        onCheckChange={setCheck}
+      />
     </div>
   );
 }
@@ -132,10 +136,12 @@ function MonthEndView({
   agencyId,
   bankAccountId,
   onChanged: onFiguresChanged,
+  onCheckChange,
 }: {
   agencyId: string;
   bankAccountId: string;
   onChanged: () => void;
+  onCheckChange: (check: TrustBankBalanceCheck | null) => void;
 }) {
   const months = useTrustResource(`${agencyId}:${bankAccountId}`, () =>
     fetchTrustReconciliationMonths(agencyId, bankAccountId),
@@ -201,6 +207,7 @@ function MonthEndView({
             month={month}
             monthInfo={list.find((m) => m.month === month) ?? null}
             onChanged={onChanged}
+            onCheckChange={onCheckChange}
           />
         ) : null}
       </div>
@@ -262,12 +269,14 @@ function MonthFigures({
   month,
   monthInfo,
   onChanged,
+  onCheckChange,
 }: {
   agencyId: string;
   bankAccountId: string;
   month: string;
   monthInfo: TrustReconciliationMonth | null;
   onChanged: () => void;
+  onCheckChange: (check: TrustBankBalanceCheck | null) => void;
 }) {
   const [revoking, setRevoking] = useState(false);
   // The statement date and balance are the agent's alone (Daniel 25/11/2026): they open on the
@@ -285,11 +294,15 @@ function MonthFigures({
   const balanceDate = dateEdit ?? lastRecorded?.date ?? '';
   const balanceInput = balanceEdit ?? centsToDollarsInput(lastRecorded?.balanceCents);
   const typedCents = parseDollarsToCents(useDebouncedValue(balanceInput), true);
-  // The month's figures take the balance only while it is for the month's as-at day.
-  const figuresCents = monthInfo && balanceDate === trustMonthAsAtKey(monthInfo) ? typedCents : null;
-  const figures = useTrustResource(`${agencyId}:${bankAccountId}:${month}:${figuresCents ?? ''}`, () =>
+  // Daniel 08/12/2026: the figures always compare the balance typed here with the cash book on the
+  // statement date. The date stays inside the month being looked at (its last day, or today).
+  const dateWindow = monthInfo ? { min: monthInfo.periodStart, max: trustMonthAsAtKey(monthInfo) } : null;
+  const asAt =
+    dateWindow && balanceDate >= dateWindow.min && balanceDate <= dateWindow.max ? balanceDate : undefined;
+  const figures = useTrustResource(`${agencyId}:${bankAccountId}:${month}:${asAt ?? ''}:${typedCents ?? ''}`, () =>
     fetchTrustReconciliationFigures(agencyId, bankAccountId, month, {
-      statementBalanceCents: figuresCents ?? undefined,
+      asAt,
+      statementBalanceCents: typedCents ?? undefined,
     }),
   );
   const [recording, setRecording] = useState(false);
@@ -307,7 +320,9 @@ function MonthFigures({
   }
 
   const open = data.status === TRUST_RECONCILIATION_STATUS.OPEN;
-  const statementCents = figuresCents ?? data.recordedBalanceCents ?? null;
+  const statementCents = typedCents ?? data.recordedBalanceCents ?? null;
+  // A month is locked on its last day's balance.
+  const atMonthEnd = monthInfo != null && balanceDate === monthInfo.periodEnd;
 
   async function onRecord() {
     if (!balanceDate) {
@@ -374,12 +389,14 @@ function MonthFigures({
           </p>
           {data.lockBlockerLabel && open ? (
             <p className="mt-1 text-xs text-amber-600">{data.lockBlockerLabel}</p>
+          ) : open && data.canLock && !atMonthEnd ? (
+            <p className="text-muted-foreground mt-1 text-xs">{COPY.lockNeedsMonthEnd}</p>
           ) : null}
         </div>
         {open ? (
           <Button
             type="button"
-            disabled={!data.canLock || statementCents == null || locking}
+            disabled={!data.canLock || !atMonthEnd || statementCents == null || locking}
             onClick={() => setLockOpen(true)}
           >
             <Lock className="size-4" />
@@ -416,7 +433,10 @@ function MonthFigures({
           agencyId={agencyId}
           bankAccountId={bankAccountId}
           date={balanceDate}
+          minDate={dateWindow?.min}
+          maxDate={dateWindow?.max}
           onDateChange={setDateEdit}
+          onCheckChange={onCheckChange}
           balanceInput={balanceInput}
           onBalanceInputChange={setBalanceEdit}
           typedCents={typedCents}

@@ -1,41 +1,68 @@
 'use client';
 
+import { ArrowLeft, Upload } from 'lucide-react';
 import { useState } from 'react';
 
 import { FilterChips } from '@/components/agent/filter-chips';
+import { TrustBankStatementTab } from '@/components/agent/trust/trust-bank-statement-tab';
 import { TrustNewTransactionMenu } from '@/components/agent/trust/trust-new-transaction-menu';
 import { TrustTransactionDialog } from '@/components/agent/trust/trust-transaction-dialog';
 import {
   TRUST_TABLE_CELL_CLASS,
   TRUST_TABLE_HEAD_CLASS,
+  TrustFadeText,
   TrustLoadError,
   TrustLoading,
   TrustPill,
   TrustSearchInput,
 } from '@/components/agent/trust/trust-ui';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
   TRUST_LEDGERS_COPY,
   TRUST_PAGE_COPY,
   TRUST_PAGE_SIZE_MAX,
-  TRUST_PAYMENT_METHOD_LABEL,
   TRUST_TRANSACTION_CATEGORY_ALL,
   TRUST_TRANSACTION_CATEGORY_FILTERS,
-  TRUST_TRANSACTION_DISPLAY_STATUS_LABEL,
+  TRUST_TRANSACTION_DISPLAY_STATUS,
   TRUST_TRANSACTION_DISPLAY_STATUS_TONE,
   TRUST_TRANSACTION_KIND_LABEL,
   TRUST_TRANSACTIONS_COPY as COPY,
   type TrustTransactionCategoryFilter,
 } from '@/constants/trust';
 import { useDebouncedValue, useTrustResource } from '@/hooks/use-trust-resource';
-import { fetchTrustTransactions, type TrustAccountCode } from '@/lib/crossub-api/agent-trust-client';
+import {
+  fetchTrustTransactions,
+  type TrustAccountCode,
+  type TrustTransaction,
+} from '@/lib/crossub-api/agent-trust-client';
 import { formatCents, formatTrustDate, trustTodayKey } from '@/lib/trust-accounting';
 import { cn } from '@/lib/utils';
 
+const REVERSED_TONE = TRUST_TRANSACTION_DISPLAY_STATUS_TONE[TRUST_TRANSACTION_DISPLAY_STATUS.REVERSED];
+
+/**
+ * The first property a transaction touches, and how many more. An API still on the release before
+ * contract 0.83.0 sends no list; the cell is then blank until that deploy finishes.
+ */
+function TransactionProperties({ properties }: { properties: TrustTransaction['properties'] | undefined }) {
+  if (!properties || properties.length === 0) return <>—</>;
+  return (
+    <>
+      <TrustFadeText text={properties[0].referenceAddress} />
+      {properties.length > 1 ? (
+        <p className="text-muted-foreground text-xs">{COPY.moreProperties(properties.length - 1)}</p>
+      ) : null}
+    </>
+  );
+}
+
 /**
  * Every transaction on the trust account, newest first; open one to see its entries or reverse it.
+ * "Import Transactions" opens the bank lines (import a bank file, match or receipt each line).
  * "Tenant receipt" posts rent or a deposit. "New transaction" posts a folio receipt, a withdrawal or a journal.
+ * A reversal is its own row with its own number; the row it undoes says which number reversed it.
  */
 export function TrustTransactionsTab({
   agencyId,
@@ -53,6 +80,7 @@ export function TrustTransactionsTab({
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [openId, setOpenId] = useState<string | null>(null);
+  const [importing, setImporting] = useState(false);
   const query = useDebouncedValue(search.trim());
 
   const { data, error, loading, reload } = useTrustResource(
@@ -67,8 +95,43 @@ export function TrustTransactionsTab({
       }),
   );
 
+  if (importing) {
+    return (
+      <div className="space-y-3">
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          className="h-9"
+          onClick={() => {
+            setImporting(false);
+            reload();
+          }}
+        >
+          <ArrowLeft className="size-4" />
+          {COPY.backToTransactions}
+        </Button>
+        <TrustBankStatementTab agencyId={agencyId} bankAccountId={bankAccountId} />
+      </div>
+    );
+  }
+
+  const auditNumberById = new Map((data?.items ?? []).map((tx) => [tx.id, tx.auditNumber]));
+
   return (
     <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <Button type="button" size="sm" variant="outline" className="h-9" onClick={() => setImporting(true)}>
+          <Upload className="size-4" />
+          {COPY.importTransactions}
+        </Button>
+        <TrustNewTransactionMenu
+          agencyId={agencyId}
+          bankAccountId={bankAccountId}
+          accountCodes={accountCodes}
+          onPosted={reload}
+        />
+      </div>
       <div className="flex flex-col gap-2 lg:flex-row lg:items-end lg:gap-3">
         <TrustSearchInput value={search} onChange={setSearch} placeholder={COPY.searchPlaceholder} />
         <div className="flex gap-2">
@@ -107,14 +170,6 @@ export function TrustTransactionsTab({
             onChange={setCategory}
           />
         </div>
-        <div className="shrink-0">
-          <TrustNewTransactionMenu
-            agencyId={agencyId}
-            bankAccountId={bankAccountId}
-            accountCodes={accountCodes}
-            onPosted={reload}
-          />
-        </div>
       </div>
 
       {!data ? (
@@ -136,9 +191,8 @@ export function TrustTransactionsTab({
                 <th className={TRUST_TABLE_HEAD_CLASS}>{COPY.date}</th>
                 <th className={cn(TRUST_TABLE_HEAD_CLASS, 'hidden md:table-cell')}>{COPY.kind}</th>
                 <th className={TRUST_TABLE_HEAD_CLASS}>{COPY.description}</th>
-                <th className={cn(TRUST_TABLE_HEAD_CLASS, 'hidden lg:table-cell')}>{COPY.method}</th>
+                <th className={cn(TRUST_TABLE_HEAD_CLASS, 'hidden md:table-cell')}>{COPY.property}</th>
                 <th className={cn(TRUST_TABLE_HEAD_CLASS, 'text-right')}>{COPY.amount}</th>
-                <th className={TRUST_TABLE_HEAD_CLASS}>{COPY.status}</th>
               </tr>
             </thead>
             <tbody>
@@ -162,25 +216,28 @@ export function TrustTransactionsTab({
                   <td className={cn(TRUST_TABLE_CELL_CLASS, 'hidden md:table-cell')}>
                     {TRUST_TRANSACTION_KIND_LABEL[tx.kind]}
                   </td>
-                  <td className={TRUST_TABLE_CELL_CLASS}>
-                    <p className="font-medium">{tx.description}</p>
+                  <td className={cn(TRUST_TABLE_CELL_CLASS, 'max-w-0 w-[45%]')}>
+                    <div className="flex items-center gap-2">
+                      <TrustFadeText text={tx.description} className="min-w-0 font-medium" />
+                      {tx.isReversal ? (
+                        <TrustPill className={REVERSED_TONE}>{COPY.reversal}</TrustPill>
+                      ) : tx.reversedById ? (
+                        <TrustPill className={REVERSED_TONE}>
+                          {auditNumberById.has(tx.reversedById)
+                            ? COPY.reversedBy(auditNumberById.get(tx.reversedById) as number)
+                            : COPY.reversed}
+                        </TrustPill>
+                      ) : null}
+                    </div>
                     {tx.partyName ? (
-                      <p className="text-muted-foreground text-xs">{tx.partyName}</p>
+                      <TrustFadeText text={tx.partyName} className="text-muted-foreground text-xs" />
                     ) : null}
                   </td>
-                  <td className={cn(TRUST_TABLE_CELL_CLASS, 'hidden lg:table-cell')}>
-                    {tx.method ? TRUST_PAYMENT_METHOD_LABEL[tx.method] : '—'}
+                  <td className={cn(TRUST_TABLE_CELL_CLASS, 'hidden max-w-0 w-[25%] md:table-cell')}>
+                    <TransactionProperties properties={tx.properties} />
                   </td>
                   <td className={cn(TRUST_TABLE_CELL_CLASS, 'text-right tabular-nums')}>
                     {formatCents(tx.cashAmountCents)}
-                  </td>
-                  <td className={TRUST_TABLE_CELL_CLASS}>
-                    <TrustPill className={TRUST_TRANSACTION_DISPLAY_STATUS_TONE[tx.displayStatus]}>
-                      {TRUST_TRANSACTION_DISPLAY_STATUS_LABEL[tx.displayStatus]}
-                    </TrustPill>
-                    <p className="text-muted-foreground mt-1 hidden text-xs xl:block">
-                      {tx.bankLine ? COPY.reconciled : COPY.notReconciled}
-                    </p>
                   </td>
                 </tr>
               ))}

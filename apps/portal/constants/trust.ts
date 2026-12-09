@@ -165,18 +165,6 @@ export const TRUST_RECORDS_VIEWS: readonly { id: TrustRecordsView; label: string
 ];
 
 /** Reconciliation: month-end closing and the bank statement import share one screen. */
-export const TRUST_RECONCILIATION_VIEW = {
-  MONTH_END: 'MONTH_END',
-  BANK_STATEMENT: 'BANK_STATEMENT',
-} as const;
-export type TrustReconciliationView =
-  (typeof TRUST_RECONCILIATION_VIEW)[keyof typeof TRUST_RECONCILIATION_VIEW];
-
-export const TRUST_RECONCILIATION_VIEWS: readonly { id: TrustReconciliationView; label: string }[] = [
-  { id: TRUST_RECONCILIATION_VIEW.MONTH_END, label: 'Month-end' },
-  { id: TRUST_RECONCILIATION_VIEW.BANK_STATEMENT, label: 'Bank lines' },
-];
-
 /** Rent Payments filter chips. */
 export const TRUST_RENT_FILTER = {
   ALL: 'ALL',
@@ -906,6 +894,7 @@ export const TRUST_RECONCILIATION_COPY = {
   recorded: 'Bank balance saved',
   recordedBalance: (amount: string) => `Recorded balance: ${amount}`,
   lock: 'Lock month',
+  lockNeedsMonthEnd: 'Set the statement date to the last day of the month to lock it.',
   lockTitle: (label: string) => `Lock ${label}`,
   lockBody:
     'Locking freezes these figures and stops anything being posted on or before the month end.',
@@ -994,10 +983,15 @@ export const TRUST_TRANSACTIONS_COPY = {
   kind: 'Type',
   description: 'Description',
   method: 'Method',
+  property: 'Property',
+  moreProperties: (count: number) => `+${count} more`,
   amount: 'Amount',
-  status: 'Status',
-  reconciled: 'On statement',
-  notReconciled: 'Not on statement',
+  importTransactions: 'Import Transactions',
+  backToTransactions: 'Back to transactions',
+  /** Shown in the row, beside the description: a reversal has its own transaction number. */
+  reversal: 'Reversal',
+  reversed: 'Reversed',
+  reversedBy: (auditNumber: number) => `Reversed by #${auditNumber}`,
   receiptNumber: (n: number) => `Receipt #${n}`,
   auditNumber: (n: number) => `#${n}`,
   detailTitle: (n: number) => `Transaction #${n}`,

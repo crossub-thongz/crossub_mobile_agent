@@ -164,6 +164,7 @@ export const TRUST_INVOICES_COPY = {
   paid: 'Paid',
   number: 'Invoice',
   tenant: 'Tenant',
+  type: 'Type',
   from: 'From',
   dueDate: 'Due',
   amount: 'Amount',
