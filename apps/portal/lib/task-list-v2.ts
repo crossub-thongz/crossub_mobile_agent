@@ -83,9 +83,9 @@ export const TASK_LIST_V2_CATEGORY_FILTERS: {
   label: string;
 }[] = [
   { id: 'all', label: 'All Types' },
-  { id: 'maintenance', label: 'Maintenance' },
-  { id: 'inspection', label: 'Inspection' },
   { id: 'leasing', label: 'Leasing' },
+  { id: 'inspection', label: 'Inspection' },
+  { id: 'maintenance', label: 'Maintenance' },
   { id: 'rent_review', label: 'Rent Review' },
   { id: 'tribunal', label: 'Tribunal' },
 ];

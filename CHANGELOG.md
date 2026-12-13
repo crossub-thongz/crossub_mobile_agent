@@ -6,6 +6,7 @@
 - Training videos: the module video window grows to fill the screen (16:9, title row still visible) instead of stopping at 768px wide
 - Welcome intro video: the first-login video window grows to fill the screen instead of stopping at 672px wide
 - Tasks: Leasing, Inspections, Maintenance is now the order under Tasks in the sidebar, in More, and in the Tasks filter chips
+- Tasks: the redesign Tasks page type filter also reads Leasing, Inspection, Maintenance
 
 ## 2026-12-09
 
