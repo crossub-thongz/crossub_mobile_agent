@@ -60,13 +60,13 @@ const TRUST_NAV_ITEM: NavItem = {
 
 /**
  * Self-Manage desktop module pages on the redesign, where the job hubs otherwise live on
- * Tasks. V1 already lists Leasing, Maintenance and Inspections, so it only adds the last two.
+ * Tasks. Order follows an agency's real sequence: Leasing, Inspections, Maintenance.
  */
 const V2_SELF_MANAGED_NAV: NavItem[] = [
   {
-    href: ROUTES.MAINTENANCE,
-    label: 'Maintenance',
-    icon: Wrench,
+    href: ROUTES.LEASING,
+    label: 'Leasing',
+    icon: FileText,
     portalAccess: PORTAL_NAV_ACCESS.SELF_MANAGED,
   },
   {
@@ -76,9 +76,9 @@ const V2_SELF_MANAGED_NAV: NavItem[] = [
     portalAccess: PORTAL_NAV_ACCESS.SELF_MANAGED,
   },
   {
-    href: ROUTES.LEASING,
-    label: 'Leasing',
-    icon: FileText,
+    href: ROUTES.MAINTENANCE,
+    label: 'Maintenance',
+    icon: Wrench,
     portalAccess: PORTAL_NAV_ACCESS.SELF_MANAGED,
   },
   CONVERSATIONS_NAV_ITEM,
@@ -88,8 +88,8 @@ const V2_SELF_MANAGED_NAV: NavItem[] = [
 
 export const V1_MORE_NAV: NavItem[] = [
   { href: ROUTES.LEASING, label: 'Leasing', icon: FileText, portalAccess: 'full' },
-  { href: ROUTES.MAINTENANCE, label: 'Maintenance', icon: Wrench, portalAccess: 'full' },
   { href: ROUTES.INSPECTIONS, label: 'Inspections', icon: ClipboardList },
+  { href: ROUTES.MAINTENANCE, label: 'Maintenance', icon: Wrench, portalAccess: 'full' },
   CONVERSATIONS_NAV_ITEM,
   PEOPLE_NAV_ITEM,
   TRUST_NAV_ITEM,
@@ -140,9 +140,9 @@ export const V2_MORE_NAV_FOOTER: NavItem[] = [
 
 /** Self-Manage job hubs. They sit under Tasks in the sidebar, not beside it. */
 export const TASK_SECTION_HREFS = [
-  ROUTES.MAINTENANCE,
-  ROUTES.INSPECTIONS,
   ROUTES.LEASING,
+  ROUTES.INSPECTIONS,
+  ROUTES.MAINTENANCE,
 ] as const;
 
 export function primaryNavForUi(isV2: boolean): NavItem[] {

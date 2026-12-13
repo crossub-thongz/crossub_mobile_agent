@@ -247,8 +247,9 @@ function ModuleTrainingDialog({ video, onClose }: { video: TrainingVideo; onClos
       aria-label={video.menuLabel ?? video.title}
       onClick={onClose}
     >
+      {/* As wide as the screen allows while the 16:9 video and its title row still fit the height. */}
       <div
-        className="w-full max-w-3xl"
+        style={{ width: 'min(100%, calc((100dvh - 6rem) * 16 / 9))' }}
         onClick={(event) => event.stopPropagation()}
       >
         <div className="mb-3 flex items-center justify-between gap-3 text-white">

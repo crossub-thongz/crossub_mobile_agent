@@ -110,7 +110,11 @@ export function WelcomeOnboarding() {
       aria-modal="true"
       aria-labelledby="agent-welcome-title"
     >
-      <div className="relative w-full max-w-2xl rounded-xl border bg-card p-5 shadow-xl">
+      {/* As wide as the screen allows while the 16:9 video, the text above and the button below still fit the height. */}
+      <div
+        className="relative rounded-xl border bg-card p-5 shadow-xl"
+        style={{ width: 'min(100%, calc((100dvh - 15rem) * 16 / 9 + 2.5rem))' }}
+      >
         <div>
           <p className="text-primary text-xs font-semibold">
             {CROS_ASSISTANT_NAME} · Welcome
