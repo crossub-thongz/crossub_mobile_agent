@@ -20,8 +20,8 @@ import { formatPropertyFullAddress } from '@/lib/utils';
 const CATEGORY_FILTERS = [
   { id: 'all', label: 'All' },
   { id: 'Leasing', label: 'Leasing' },
-  { id: 'Maintenance', label: 'Maintenance' },
   { id: 'Inspection', label: 'Inspection' },
+  { id: 'Maintenance', label: 'Maintenance' },
   { id: 'Accounting', label: 'Accounting' },
   { id: 'Tribunal', label: 'Tribunal' },
 ];
