@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-24
+
+### Changed
+- MFA setup is a two-step card: scan the authenticator QR, then enter the 6-digit code
+- MFA verify uses six digit boxes, and Remember this sign-in for 30 days is a checkbox that starts checked
+
 ## 2026-12-13
 
 ### Changed

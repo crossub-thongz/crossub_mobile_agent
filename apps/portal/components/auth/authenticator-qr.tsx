@@ -8,7 +8,7 @@ export function AuthenticatorQr({ value }: { value: string }) {
       role="img"
       aria-label="Authenticator setup code"
       viewBox={`0 0 ${size} ${size}`}
-      className="mx-auto size-48 rounded-xl bg-white"
+      className="mx-auto size-52 rounded-xl bg-white"
       shapeRendering="crispEdges"
     >
       <rect width={size} height={size} fill="#ffffff" />
