@@ -8,8 +8,12 @@ import { crossub } from './client';
  * Add Property (Daniel's spec v1.0, 13 Nov 2026): a draft property, its owners and its
  * activation. Every call goes through the typed contract client.
  */
-export type AgentPropertyRecord = components['schemas']['AgentPropertyResponseDto'];
-export type AgentPropertyDraftBody = components['schemas']['CreateAgentPropertyDto'];
+export type AgentPropertyRecord = components['schemas']['AgentPropertyResponseDto'] & {
+  serviceLevel?: string | null;
+};
+export type AgentPropertyDraftBody = components['schemas']['CreateAgentPropertyDto'] & {
+  serviceLevel?: 'SELF_MANAGED' | 'LEVEL_2_FULL_MANAGEMENT' | 'LEVEL_1_INSPECTION_ONLY' | 'LEVEL_3_LEGACY';
+};
 export type AgentPropertyOwner = components['schemas']['AgentPropertyOwnerDto'];
 export type AgentPropertyOwnerInput = components['schemas']['AgentPropertyOwnerInputDto'];
 export type AgentPropertyIntakeFailure = components['schemas']['AgentPropertyIntakeFailureDto'];

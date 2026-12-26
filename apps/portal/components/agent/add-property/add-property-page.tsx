@@ -13,7 +13,6 @@ import {
   fetchPropertyOwners,
   fetchPropertyRecord,
 } from '@/lib/crossub-api/agent-property-intake-client';
-import { isPropertySelfManaged } from '@/lib/portal-service-level';
 import { readRegistryDraftParties } from '@/lib/property-parties';
 import { apiErrorMessage } from '@/lib/utils/api-error-message';
 import {
@@ -56,7 +55,7 @@ export function AddPropertyPage() {
   // Read once: the form puts the draft's id in the address bar itself after the first save,
   // and that must not send this page back to reload the draft over what is being typed.
   const [resumePropertyId] = useState(() => searchParams.get('propertyId'));
-  const { primaryAgency, agencies, apiConnected, loading, refresh } = useAgentData();
+  const { primaryAgency, apiConnected, loading, refresh } = useAgentData();
   const [draft, setDraft] = useState<LoadedDraft | null>(null);
   const [loadingDraft, setLoadingDraft] = useState(Boolean(resumePropertyId));
 
@@ -117,7 +116,7 @@ export function AddPropertyPage() {
       ) : ready && primaryAgency ? (
         <AddPropertyForm
           agencyId={primaryAgency.id}
-          selfManaged={isPropertySelfManaged(agencies, primaryAgency.id)}
+          selfManaged={(draft?.form.serviceLevel ?? 'SELF_MANAGED') === 'SELF_MANAGED'}
           initialForm={draft?.form ?? emptyAddPropertyForm()}
           initialOwners={draft?.owners ?? []}
           initialOwnersSaved={draft?.ownersSaved ?? true}

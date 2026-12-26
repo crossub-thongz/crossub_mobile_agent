@@ -56,14 +56,17 @@ export function InspectorConfirmCountdown({
     useAgentData();
   const inferredPostpaid = useMemo(() => {
     if (postpaid != null) return postpaid;
-    const agencyId = properties.find((row) => row.id === propertyId)?.agencyId;
-    if (agencyId) return !isPropertyInspectionOnly(agencies, agencyId);
+    const property = properties.find((row) => row.id === propertyId);
+    if (property?.agencyId) {
+      return !isPropertyInspectionOnly(agencies, property.agencyId, property.serviceLevel);
+    }
     return hasFullManagementAccess;
   }, [postpaid, properties, propertyId, agencies, hasFullManagementAccess]);
   const hideUnbilledOpenTimer = useMemo(() => {
     if ((inspectionType ?? '').toUpperCase() !== 'OPEN') return false;
-    const agencyId = properties.find((row) => row.id === propertyId)?.agencyId;
-    return isLegacyLevel(getAgencyPortalLevel(agencies, agencyId));
+    const property = properties.find((row) => row.id === propertyId);
+    const level = property?.serviceLevel ?? getAgencyPortalLevel(agencies, property?.agencyId);
+    return isLegacyLevel(level);
   }, [inspectionType, properties, propertyId, agencies]);
   const [now, setNow] = useState(() => Date.now());
   const [expiring, setExpiring] = useState(false);

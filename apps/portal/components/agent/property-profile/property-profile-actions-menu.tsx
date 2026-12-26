@@ -22,6 +22,7 @@ import {
   type PropertyWorkflowActionId,
 } from '@/lib/property-workflow-actions';
 import { isWorkflowCreatedCase, type PropertyWorkflowCreatedResult } from '@/lib/property-workflow-created';
+import { isPropertyInspectionOnly } from '@/lib/portal-service-level';
 import type {
   LeasingCycle,
   LeasingRecord,
@@ -64,7 +65,9 @@ export function PropertyProfileActionsMenu({
 }) {
   const router = useRouter();
   const isV2 = useIsAgentUiV2();
-  const { primaryAgency, properties, hasFullManagementAccess } = useAgentData();
+  const { primaryAgency, properties, agencies, portalAccessReady } = useAgentData();
+  const propertyHasFullManagement =
+    portalAccessReady && !isPropertyInspectionOnly(agencies, property.agencyId, property.serviceLevel);
   const { blockIfUnverified } = useEmailVerificationGuard();
   const [open, setOpen] = useState(false);
   const [workflowAction, setWorkflowAction] = useState<PropertyWorkflowActionId | null>(null);
@@ -82,7 +85,7 @@ export function PropertyProfileActionsMenu({
       currentLease,
       propertyStatus: property.propertyStatus,
     });
-    return workflowMenuGroupsFor(ctx, { hasFullAccess: isV2 ? hasFullManagementAccess : true });
+    return workflowMenuGroupsFor(ctx, { hasFullAccess: isV2 ? propertyHasFullManagement : true });
   }, [
     propertyId,
     leasingCycles,
@@ -93,7 +96,7 @@ export function PropertyProfileActionsMenu({
     tribunalCases,
     currentLease,
     property.propertyStatus,
-    hasFullManagementAccess,
+    propertyHasFullManagement,
     isV2,
   ]);
 

@@ -8,21 +8,25 @@ import {
   agentCopyVariant,
   isPropertySelfManaged,
   isSelfManagedAgent,
+  type AgentPortalServiceLevel,
 } from '@/lib/portal-service-level';
 
 /**
- * Copy set for the signed-in agent. With a property's agency id it follows that agency's tier;
+ * Copy set for the signed-in agent. With a property it follows that property's service;
  * without one it is portfolio-wide (Self-Manage only when every assigned agency is).
  */
-export function useAgentCopyVariant(propertyAgencyId?: string): AgentCopyVariant {
+export function useAgentCopyVariant(
+  propertyAgencyId?: string,
+  serviceLevel?: AgentPortalServiceLevel | null,
+): AgentCopyVariant {
   const { agencies } = useAgentData();
   return useMemo(
     () =>
       agentCopyVariant(
         propertyAgencyId
-          ? isPropertySelfManaged(agencies, propertyAgencyId)
+          ? isPropertySelfManaged(agencies, propertyAgencyId, serviceLevel)
           : isSelfManagedAgent(agencies),
       ),
-    [agencies, propertyAgencyId],
+    [agencies, propertyAgencyId, serviceLevel],
   );
 }

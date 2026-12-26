@@ -9,13 +9,13 @@ import {
 import { propertyJobKindHref } from '@/lib/property-job-href';
 import {
   agentCopyVariant,
-  getAgencyPortalLevel,
   isInspectionOnlyAgent,
   isInspectionOnlyTaskCategory,
   isPropertyInspectionOnly,
   isPropertySelfManaged,
   isSelfManagedLevel,
   isTaskCategoryAllowedForAgent,
+  resolvePropertyPortalLevel,
 } from '@/lib/portal-service-level';
 import { buildPropertyProfileTasks, type PropertyProfileTask } from '@/lib/property-profile-tasks';
 import type { PropertyJobRow } from '@/lib/property-job-rows';
@@ -113,7 +113,7 @@ function applyTaskResponsibility(row: TaskListV2Row, agencies: Agency[]): TaskLi
   if (row.bucket === 'completed' || row.task.status === 'approval_required') return row;
   if (row.category !== 'inspection') return row;
   // Self-Manage has no CROS handling bucket; classifyBucket already routes its work to the agent.
-  if (isPropertySelfManaged(agencies, row.property.agencyId)) return row;
+  if (isPropertySelfManaged(agencies, row.property.agencyId, row.property.serviceLevel)) return row;
   if (isWaitingTask(row.task) && inspectionHasInspector(row)) return row;
   const agentArranges = taskServiceLabel(row, agencies) !== 'Full Service';
   const bucket = agentArranges && !inspectionHasInspector(row) ? 'need_action' : 'cros_handling';
@@ -140,7 +140,7 @@ export function filterTaskListV2RowsForAgencies(
   }
   return rows
     .filter((row) => {
-      if (!isPropertyInspectionOnly(agencies, row.property.agencyId)) return true;
+      if (!isPropertyInspectionOnly(agencies, row.property.agencyId, row.property.serviceLevel)) return true;
       return isInspectionOnlyTaskCategory(row.category);
     })
     .map((row) => applyTaskResponsibility(row, agencies));
@@ -424,7 +424,7 @@ export function buildPortfolioTaskList(input: PortfolioTaskListInput): TaskListV
   for (const property of input.properties) {
     const tasks = tasksForProperty(property, input, index);
     const variant = agentCopyVariant(
-      isPropertySelfManaged(input.agencies ?? [], property.agencyId),
+      isPropertySelfManaged(input.agencies ?? [], property.agencyId, property.serviceLevel),
     );
 
     for (const task of tasks) {
@@ -668,7 +668,7 @@ export function taskServiceLabel(
   row: TaskListV2Row,
   agencies: Agency[],
 ): 'Full Service' | 'Self-Manage' | 'Inspection Only' {
-  const level = getAgencyPortalLevel(agencies, row.property.agencyId);
+  const level = resolvePropertyPortalLevel(agencies, row.property);
   if (level === 'LEVEL_1_INSPECTION_ONLY') return 'Inspection Only';
   // Legacy clients are serviced by CROSSUB (Chan, 16 Nov 2026), so they read Full Service:
   // their jobs show under that filter and an unassigned inspection is CROSSUB's to arrange.

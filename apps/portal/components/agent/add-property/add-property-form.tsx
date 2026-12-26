@@ -449,7 +449,7 @@ export function AddPropertyForm({
         wantsTenancy={
           form.occupancy === PROPERTY_OCCUPANCY.TENANTED || form.upcomingTenancyArranged
         }
-        selfManaged={selfManaged}
+        selfManaged={form.serviceLevel === 'SELF_MANAGED'}
         awaitingServiceApproval={awaitingServiceApproval}
       />
     );
@@ -589,6 +589,26 @@ export function AddPropertyForm({
                   />
                 </Field>
               </div>
+              <Field label="Service level" required>
+                <select
+                  value={form.serviceLevel}
+                  onChange={(e) =>
+                    setField(
+                      'serviceLevel',
+                      e.target.value as AddPropertyFormValues['serviceLevel'],
+                    )
+                  }
+                  className={selectClass}
+                  disabled={busy}
+                >
+                  <option value="SELF_MANAGED">Self Manage</option>
+                  <option value="LEVEL_2_FULL_MANAGEMENT">Full Service</option>
+                  <option value="LEVEL_1_INSPECTION_ONLY">Inspection Only</option>
+                </select>
+              </Field>
+              <p className="text-muted-foreground text-xs">
+                New properties start as Self Manage. You can choose Full Service or Inspection Only for this property. After registration, CROSSUB staff change the service level.
+              </p>
               <Field label="Coordinates">
                 <Input
                   readOnly

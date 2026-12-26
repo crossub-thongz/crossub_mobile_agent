@@ -62,7 +62,10 @@ export default function FullServicePage() {
   const [error, setError] = useState<string | null>(null);
 
   const eligible = useMemo(
-    () => properties.filter((property) => isPropertySelfManaged(agencies, property.agencyId)),
+    () =>
+      properties.filter((property) =>
+        isPropertySelfManaged(agencies, property.agencyId, property.serviceLevel),
+      ),
     [agencies, properties],
   );
   const addresses = useMemo(

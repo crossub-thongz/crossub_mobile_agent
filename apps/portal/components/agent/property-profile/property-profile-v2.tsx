@@ -44,7 +44,12 @@ import {
 } from '@/lib/property-profile-tasks';
 import { usePropertyOverviewSync } from '@/lib/use-property-overview-sync';
 import { filterTenancyRentReviews, isPropertyVacant } from '@/lib/property-leasing';
-import { isPropertyInspectionOnly, isPropertySelfManaged } from '@/lib/portal-service-level';
+import {
+  isPropertyInspectionOnly,
+  isPropertySelfManaged,
+  propertyServiceLabel,
+  resolvePropertyPortalLevel,
+} from '@/lib/portal-service-level';
 import {
   deriveLeaseTermLabel,
   formatProfileLeaseStatus,
@@ -197,7 +202,7 @@ function OverviewGrid({
   /** Present where the agent may add a tenancy by hand on this card (Full Service, Legacy). */
   onAddTenancy?: () => void;
 }) {
-  const jobsCopy = PROPERTY_JOBS_COPY[useAgentCopyVariant(property.agencyId)];
+  const jobsCopy = PROPERTY_JOBS_COPY[useAgentCopyVariant(property.agencyId, property.serviceLevel)];
   const isVacant = tenancy
     ? tenancy.vacant
     : isPropertyVacant(property, currentLease ? [currentLease] : []);
@@ -552,7 +557,7 @@ export function PropertyProfileV2({
   deletedEndLeasingCases?: ArchivedEndLeasingCase[];
   deletedRentReviews?: ArchivedRentReview[];
 }) {
-  const { agencies, hasFullManagementAccess, portalAccessReady } = useAgentData();
+  const { agencies, portalAccessReady } = useAgentData();
   const activeCycle = leasingCycles[0];
   // Self-Manage is the API's per-property answer (a live management override counts), the same
   // rule the tenancy writes enforce. The agency we already have is used until that answer
@@ -560,8 +565,12 @@ export function PropertyProfileV2({
   const tenancyOverview = usePropertyTenancyOverview(propertyId);
   const isSelfManaged = tenancyOverview.settled
     ? tenancyOverview.selfManaged
-    : portalAccessReady && isPropertySelfManaged(agencies, property.agencyId);
-  const inspectionOnly = isPropertyInspectionOnly(agencies, property.agencyId);
+    : portalAccessReady && isPropertySelfManaged(agencies, property.agencyId, property.serviceLevel);
+  const inspectionOnly = isPropertyInspectionOnly(
+    agencies,
+    property.agencyId,
+    property.serviceLevel,
+  );
   const overviewReady = tenancyOverview.settled || (portalAccessReady && !isSelfManaged);
   // Full management uses the same Property, Tenancy, Owner and Agency cards as Self-Manage.
   // Inspection-only keeps the shorter overview. A failed tenancy read falls back to that
@@ -576,10 +585,10 @@ export function PropertyProfileV2({
   // Wait for the agencies: until they load, access reads false and a link to Financials (a Cros
   // arrears button) would always bounce to Overview.
   useEffect(() => {
-    if (portalAccessReady && section === 'financials' && !hasFullManagementAccess) {
+    if (portalAccessReady && section === 'financials' && !propertyHasFullManagement) {
       onSectionChange('overview');
     }
-  }, [hasFullManagementAccess, onSectionChange, portalAccessReady, section]);
+  }, [propertyHasFullManagement, onSectionChange, portalAccessReady, section]);
 
   useEffect(() => {
     if (section === 'tenancies' && inspectionOnly) {
@@ -679,12 +688,12 @@ export function PropertyProfileV2({
 
   const sectionTabs = useMemo(
     () =>
-      propertyProfileSectionsForAccess(hasFullManagementAccess, !inspectionOnly).map((tab) => ({
+      propertyProfileSectionsForAccess(propertyHasFullManagement, !inspectionOnly).map((tab) => ({
         ...tab,
         label:
           tab.id === 'tasks' && taskCount > 0 ? `${tab.label} (${taskCount})` : tab.label,
       })),
-    [hasFullManagementAccess, inspectionOnly, taskCount],
+    [propertyHasFullManagement, inspectionOnly, taskCount],
   );
 
   return (
@@ -718,6 +727,11 @@ export function PropertyProfileV2({
                 >
                   {leaseOccupancyLabel(property, isVacant)}
                 </span>
+                <span className="mt-2 ml-2 inline-flex rounded-full bg-muted px-2.5 py-0.5 text-[12px] font-semibold text-muted-foreground">
+                  {propertyServiceLabel(
+                    resolvePropertyPortalLevel(agencies, property),
+                  )}
+                </span>
               </div>
               <PropertyProfileActionsMenu
                 property={property}
@@ -742,7 +756,7 @@ export function PropertyProfileV2({
             { label: 'Rent', value: metrics.rentLabel },
             { label: 'Lease Expiry', value: metrics.leaseExpiryLabel },
             { label: 'Bond', value: metrics.bondLabel },
-            ...(hasFullManagementAccess
+            ...(propertyHasFullManagement
               ? [
                   {
                     label: 'Arrears',
@@ -818,7 +832,7 @@ export function PropertyProfileV2({
               onChanged={refreshTenancies}
               onOpenTenancies={() => onSectionChange('tenancies')}
               onOpenFinancials={
-                hasFullManagementAccess ? () => onSectionChange('financials') : undefined
+                propertyHasFullManagement ? () => onSectionChange('financials') : undefined
               }
               bond={sync.bond}
               hasActiveLeasingCycle={Boolean(activeCycle?.id)}
@@ -896,7 +910,7 @@ export function PropertyProfileV2({
       ) : null}
 
       {section === 'tasks' ? <div className="space-y-4">{tasksPanel}</div> : null}
-      {section === 'financials' && hasFullManagementAccess ? (
+      {section === 'financials' && propertyHasFullManagement ? (
         <div className="space-y-4">{financialsPanel}</div>
       ) : null}
       {section === 'documents' ? <div className="space-y-4">{documentsPanel}</div> : null}

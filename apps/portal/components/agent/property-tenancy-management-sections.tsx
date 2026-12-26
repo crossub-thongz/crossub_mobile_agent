@@ -553,9 +553,11 @@ export function PropertyTenancyManagementSections({
       : '—';
 
   const agency = agencies.find((row) => row.id === property.agencyId);
-  const serviceTypeLabel = agency?.portalServiceLevel
-    ? PORTAL_SERVICE_LEVEL_LABEL[agency.portalServiceLevel]
-    : '—';
+  const serviceTypeLabel = property.serviceLevel
+    ? PORTAL_SERVICE_LEVEL_LABEL[property.serviceLevel]
+    : agency?.portalServiceLevel
+      ? PORTAL_SERVICE_LEVEL_LABEL[agency.portalServiceLevel]
+      : '—';
   const agencyName = (agency?.name ?? property.agencyName) || '—';
 
   const displayDocs = useMemo(

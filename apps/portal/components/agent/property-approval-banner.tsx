@@ -20,7 +20,7 @@ import type { Property } from '@/lib/types';
  * copy addressed to the agent rather than about CROSSUB servicing it.
  */
 export function PropertyApprovalBanner({ property }: { property: Property }) {
-  const copy = PROPERTY_APPROVAL_BANNER_COPY[useAgentCopyVariant(property.agencyId)];
+  const copy = PROPERTY_APPROVAL_BANNER_COPY[useAgentCopyVariant(property.agencyId, property.serviceLevel)];
   if (isPropertyServiceApproved(property.approvalStatus)) return null;
 
   const status = property.approvalStatus ?? PROPERTY_APPROVAL_STATUS.PENDING;

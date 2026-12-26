@@ -27,6 +27,7 @@ import {
   type PropertyListV2Sort,
   type PropertyOccupancyFilter,
 } from '@/lib/property-list-v2';
+import { resolvePropertyPortalLevel } from '@/lib/portal-service-level';
 import { isPropertyRegistryDraft } from '@/lib/property-registry-persist';
 import { useShellAsideStore } from '@/lib/shell-aside-store';
 import type { Property } from '@/lib/types';
@@ -44,6 +45,7 @@ export function V2PropertiesPage() {
   const {
     properties,
     archivedProperties,
+    agencies,
     accounting,
     leasingRecords,
     getPropertyActions,
@@ -69,6 +71,9 @@ export function V2PropertiesPage() {
   );
   const [needsAttention, setNeedsAttention] = useState(urlFilter === 'needs_attention');
   const [archived, setArchived] = useState(urlFilter === 'archived');
+  const [serviceFilter, setServiceFilter] = useState<
+    'all' | 'LEVEL_2_FULL_MANAGEMENT' | 'SELF_MANAGED' | 'LEVEL_1_INSPECTION_ONLY'
+  >('all');
   const [sort, setSort] = useState<PropertyListV2Sort>(urlFilter === 'arrears' ? 'arrears' : 'newest');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
@@ -207,8 +212,13 @@ export function V2PropertiesPage() {
     if (needsAttention) {
       rows = filterPropertiesForListV2(rows, 'needs_attention', accounting, needActionCountFor);
     }
+    if (serviceFilter !== 'all') {
+      rows = rows.filter(
+        (property) => resolvePropertyPortalLevel(agencies, property) === serviceFilter,
+      );
+    }
     return rows;
-  }, [accounting, archived, archivedProperties, needActionCountFor, occupancy, needsAttention, properties]);
+  }, [accounting, agencies, archived, archivedProperties, needActionCountFor, occupancy, needsAttention, properties, serviceFilter]);
 
   const directoryCounts = useMemo(
     () => ({
@@ -281,7 +291,8 @@ export function V2PropertiesPage() {
     directory !== 'all' ||
     occupancy !== 'all' ||
     needsAttention ||
-    archived;
+    archived ||
+    serviceFilter !== 'all';
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const currentPage = Math.min(page, totalPages);
@@ -354,6 +365,33 @@ export function V2PropertiesPage() {
             count={directoryCounts.leases}
             onClick={() => selectDirectory('leases')}
           />
+        </div>
+        <div className="flex flex-wrap gap-2" data-tour="properties-service">
+          {(
+            [
+              ['all', 'All services'],
+              ['LEVEL_2_FULL_MANAGEMENT', 'Full Service'],
+              ['SELF_MANAGED', 'Self Manage'],
+              ['LEVEL_1_INSPECTION_ONLY', 'Inspection Only'],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => {
+                setServiceFilter(id);
+                setPage(1);
+              }}
+              className={cn(
+                'rounded-full border px-3 py-1.5 text-xs font-semibold',
+                serviceFilter === id
+                  ? 'border-primary/30 bg-primary/12 text-primary'
+                  : 'text-muted-foreground hover:bg-muted/60',
+              )}
+            >
+              {label}
+            </button>
+          ))}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Popover>

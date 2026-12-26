@@ -196,12 +196,12 @@ export default function PropertyDetailPage() {
   const propertyTabs = useMemo(
     () =>
       property
-        ? propertyDetailTabsForAgency(agencies, property.agencyId)
+        ? propertyDetailTabsForAgency(agencies, property.agencyId, property.serviceLevel)
         : [...PROPERTY_DETAIL_TABS],
-    [agencies, property?.agencyId, property?.id],
+    [agencies, property?.agencyId, property?.id, property?.serviceLevel],
   );
   const billingTabLabel = propertyBillingTabLabel(
-    property ? isPropertyInspectionOnly(agencies, property.agencyId) : true,
+    property ? isPropertyInspectionOnly(agencies, property.agencyId, property.serviceLevel) : true,
   );
   const [tab, setTab] = useState<ViewTab>('Documents');
   const [profileSection, setProfileSection] = useState<PropertyProfileSection>('overview');

@@ -189,6 +189,7 @@ export function mapAgentProperty(
   return {
     id: dto.id,
     agencyId: dto.agencyId,
+    serviceLevel: dto.serviceLevel ?? null,
     address: dto.address ?? '',
     suburb: dto.suburb ?? '',
     state: ext.state ?? undefined,

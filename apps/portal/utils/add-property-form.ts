@@ -37,6 +37,7 @@ export interface AddPropertyFormValues {
   latitude?: number;
   longitude?: number;
   googlePlaceId: string | null;
+  serviceLevel?: string | null;
   propertyType: PropertyType | '';
   furnishing: PropertyFurnishing | '';
   bedrooms: string;
@@ -49,6 +50,7 @@ export interface AddPropertyFormValues {
   features: PropertyFeature[];
   occupancy: PropertyOccupancy;
   upcomingTenancyArranged: boolean;
+  serviceLevel: 'SELF_MANAGED' | 'LEVEL_2_FULL_MANAGEMENT' | 'LEVEL_1_INSPECTION_ONLY';
 }
 
 /** One owner on the page or staged in the drawer. */
@@ -91,6 +93,7 @@ export function emptyAddPropertyForm(): AddPropertyFormValues {
     features: [],
     occupancy: PROPERTY_OCCUPANCY.VACANT,
     upcomingTenancyArranged: false,
+    serviceLevel: 'SELF_MANAGED',
   };
 }
 
@@ -156,6 +159,7 @@ export function buildAddPropertyBody(form: AddPropertyFormValues, placeholderAdd
     ...(postcode.length === AU_POSTCODE_LENGTH ? { postcode } : {}),
     ...(form.propertyType ? { propertyType: form.propertyType } : {}),
     status: statusOf(form.occupancy),
+    serviceLevel: form.serviceLevel,
     ...(form.latitude != null && form.longitude != null
       ? { latitude: form.latitude, longitude: form.longitude }
       : {}),
@@ -340,6 +344,7 @@ export interface AddPropertySavedProperty {
   features: string[];
   upcomingTenancyArranged: boolean;
   googlePlaceId: string | null;
+  serviceLevel?: string | null;
   registryDraft?: Record<string, unknown> | null;
 }
 
@@ -395,6 +400,12 @@ export function hydrateAddPropertyForm(
         ? PROPERTY_OCCUPANCY.VACANT
         : PROPERTY_OCCUPANCY.TENANTED,
     upcomingTenancyArranged: saved.upcomingTenancyArranged,
+    serviceLevel:
+      saved.serviceLevel === 'LEVEL_2_FULL_MANAGEMENT' ||
+      saved.serviceLevel === 'LEVEL_1_INSPECTION_ONLY' ||
+      saved.serviceLevel === 'SELF_MANAGED'
+        ? saved.serviceLevel
+        : 'SELF_MANAGED',
   };
 }
 

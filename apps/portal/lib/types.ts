@@ -69,6 +69,11 @@ export interface Property {
   id: string;
   /** The client agency that owns this property — lets the Agencies screen group by client */
   agencyId?: string;
+  /**
+   * This property's service level. Null or absent falls back to the agency plan, so a
+   * property that has not been set yet keeps the agency's current service.
+   */
+  serviceLevel?: import('@/lib/portal-service-level').AgentPortalServiceLevel | null;
   intakeMode?: 'new' | 'transfer_in';
   address: string;
   suburb: string;

@@ -107,8 +107,32 @@ export function selfManagedAgencies(agencies: Agency[]): Agency[] {
   return agencies.filter((a) => isSelfManagedLevel(resolvePortalServiceLevel(a.portalServiceLevel)));
 }
 
-export function isPropertySelfManaged(agencies: Agency[], propertyAgencyId?: string): boolean {
+export function isPropertySelfManaged(
+  agencies: Agency[],
+  propertyAgencyId?: string,
+  serviceLevel?: AgentPortalServiceLevel | null,
+): boolean {
+  if (serviceLevel) return isSelfManagedLevel(resolvePortalServiceLevel(serviceLevel));
   return isSelfManagedLevel(getAgencyPortalLevel(agencies, propertyAgencyId));
+}
+
+/** Property level when the API sent one; otherwise the agency plan. */
+export function resolvePropertyPortalLevel(
+  agencies: Agency[],
+  property: { agencyId?: string; serviceLevel?: AgentPortalServiceLevel | null },
+): AgentPortalServiceLevel {
+  if (property.serviceLevel) return resolvePortalServiceLevel(property.serviceLevel);
+  return getAgencyPortalLevel(agencies, property.agencyId);
+}
+
+export function propertyServiceLabel(
+  level: AgentPortalServiceLevel | null | undefined,
+): string {
+  if (level === PORTAL_SERVICE_LEVEL.SELF_MANAGED) return 'Self Manage';
+  if (level === PORTAL_SERVICE_LEVEL.FULL_MANAGEMENT) return 'Full Service';
+  if (level === PORTAL_SERVICE_LEVEL.INSPECTION_ONLY) return 'Inspection Only';
+  if (level === PORTAL_SERVICE_LEVEL.LEGACY) return 'Legacy';
+  return 'Service not set';
 }
 
 /** True when the agent is a principal of a Self-Manage agency — Trust is theirs (Phase 3). */
@@ -246,11 +270,50 @@ export function isSelfManagedAgent(agencies: Agency[]): boolean {
  */
 export function selfManagedPropertyIds(
   agencies: Agency[],
-  properties: ReadonlyArray<{ id: string; agencyId?: string }>,
+  properties: ReadonlyArray<{
+    id: string;
+    agencyId?: string;
+    serviceLevel?: AgentPortalServiceLevel | null;
+  }>,
 ): Set<string> {
   return new Set(
-    properties.filter((p) => isPropertySelfManaged(agencies, p.agencyId)).map((p) => p.id),
+    properties
+      .filter((p) => isSelfManagedLevel(resolvePropertyPortalLevel(agencies, p)))
+      .map((p) => p.id),
   );
+}
+
+/** True when this book has at least one property that is not Inspection Only. */
+export function portfolioHasFullManagement(
+  agencies: Agency[],
+  properties: ReadonlyArray<{ agencyId?: string; serviceLevel?: AgentPortalServiceLevel | null }>,
+): boolean {
+  if (properties.length === 0) return hasFullManagementAccess(agencies);
+  return properties.some(
+    (property) => !isInspectionOnlyLevel(resolvePropertyPortalLevel(agencies, property)),
+  );
+}
+
+/** True when every property in the book is Inspection Only. */
+export function portfolioIsInspectionOnly(
+  agencies: Agency[],
+  properties: ReadonlyArray<{ agencyId?: string; serviceLevel?: AgentPortalServiceLevel | null }>,
+): boolean {
+  if (properties.length === 0) return isInspectionOnlyAgent(agencies);
+  return properties.every((property) =>
+    isInspectionOnlyLevel(resolvePropertyPortalLevel(agencies, property)),
+  );
+}
+
+/** True when at least one property is Self Manage. */
+export function portfolioHasSelfManaged(
+  agencies: Agency[],
+  properties: ReadonlyArray<{ agencyId?: string; serviceLevel?: AgentPortalServiceLevel | null }>,
+): boolean {
+  if (properties.some((property) => isSelfManagedLevel(resolvePropertyPortalLevel(agencies, property)))) {
+    return true;
+  }
+  return properties.length === 0 && hasSelfManagedAgency(agencies);
 }
 
 /** Which copy set a screen shows: Self-Manage speaks to the agent; every other tier to CROSSUB's work. */
@@ -261,7 +324,9 @@ export function agentCopyVariant(selfManaged: boolean): AgentCopyVariant {
 export function isPropertyInspectionOnly(
   agencies: Agency[],
   propertyAgencyId?: string,
+  serviceLevel?: AgentPortalServiceLevel | null,
 ): boolean {
+  if (serviceLevel) return isInspectionOnlyLevel(resolvePortalServiceLevel(serviceLevel));
   return isInspectionOnlyLevel(getAgencyPortalLevel(agencies, propertyAgencyId));
 }
 
@@ -436,8 +501,9 @@ const FULL_MANAGEMENT_PROPERTY_TABS: PropertyDetailTab[] = [...PROPERTY_DETAIL_T
 export function propertyDetailTabsForAgency(
   agencies: Agency[],
   propertyAgencyId?: string,
+  serviceLevel?: AgentPortalServiceLevel | null,
 ): PropertyDetailTab[] {
-  return isPropertyInspectionOnly(agencies, propertyAgencyId)
+  return isPropertyInspectionOnly(agencies, propertyAgencyId, serviceLevel)
     ? INSPECTION_ONLY_PROPERTY_TABS
     : FULL_MANAGEMENT_PROPERTY_TABS;
 }

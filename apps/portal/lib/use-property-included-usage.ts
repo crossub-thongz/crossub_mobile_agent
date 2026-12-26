@@ -14,9 +14,13 @@ export function usePropertyIncludedUsage(
   propertyId: string,
   agencyId?: string,
 ): AgentBillingIncludedUsageRow | null {
-  const { agencies, platformBillingDisabled } = useAgentData();
+  const { agencies, properties, archivedProperties, platformBillingDisabled } = useAgentData();
+  const property =
+    properties.find((row) => row.id === propertyId) ??
+    archivedProperties.find((row) => row.id === propertyId);
   const eligible =
-    !platformBillingDisabled && !isPropertyInspectionOnly(agencies, agencyId);
+    !platformBillingDisabled &&
+    !isPropertyInspectionOnly(agencies, agencyId, property?.serviceLevel);
 
   const [usage, setUsage] = useState<AgentBillingIncludedUsageRow | null>(null);
 
@@ -42,7 +46,7 @@ export function usePropertyIncludedUsage(
     return () => {
       cancelled = true;
     };
-  }, [eligible, propertyId]);
+  }, [eligible, propertyId, property?.serviceLevel]);
 
   return usage;
 }

@@ -19,6 +19,7 @@ import {
 } from "@/lib/property-list-v2";
 import { isPropertyRegistryDraft } from "@/lib/property-registry-persist";
 import { usePropertyTenantContacts } from "@/lib/use-property-tenant-contacts";
+import { propertyServiceLabel } from "@/lib/portal-service-level";
 import type { LeasingRecord, Property, PropertyAccounting } from "@/lib/types";
 import { cn, formatCurrency } from "@/lib/utils";
 
@@ -287,6 +288,9 @@ export function PropertyListV2Table({
                     .join(" ")}
                   {meta.tenancy.primary ? ` · ${meta.tenancy.primary}` : ""}
                 </p>
+                <p className="text-muted-foreground mt-0.5 text-[11px] font-medium">
+                  {propertyServiceLabel(property.serviceLevel)}
+                </p>
                 <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
                   <span className="font-medium tabular-nums">
                     {formatPropertyListV2Rent(property)}
@@ -370,6 +374,9 @@ export function PropertyListV2Table({
                     <p className="text-muted-foreground truncate text-xs">
                       {property.suburb}
                       {property.postcode ? ` ${property.postcode}` : ""}
+                    </p>
+                    <p className="text-muted-foreground mt-0.5 text-[11px] font-medium">
+                      {propertyServiceLabel(property.serviceLevel)}
                     </p>
                     {isDraft ? (
                       <span className="mt-1 inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-amber-900 dark:bg-amber-950/50 dark:text-amber-200">

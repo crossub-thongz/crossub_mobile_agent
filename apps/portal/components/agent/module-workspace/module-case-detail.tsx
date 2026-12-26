@@ -135,7 +135,7 @@ export function ModuleCaseDetail({
                 ownerEmail={property.homeOwnerContact.email}
                 ownerName={property.homeOwnerName}
                 agencyName={agency?.name ?? MODULE_WORKSPACE_LABELS.yourAgency}
-                selfManaged={isPropertySelfManaged(agencies, property.agencyId)}
+                selfManaged={isPropertySelfManaged(agencies, property.agencyId, property.serviceLevel)}
                 options={OWNER_DECISION_MODULE_OPTIONS[module]}
                 onRecorded={() => setDecisionToken((n) => n + 1)}
               />

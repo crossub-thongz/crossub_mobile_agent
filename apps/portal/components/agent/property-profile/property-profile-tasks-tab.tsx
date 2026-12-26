@@ -226,7 +226,7 @@ export function PropertyProfileTasksTab({
   const router = useRouter();
   const isV2 = useIsAgentUiV2();
   const { agencies } = useAgentData();
-  const inspectionOnly = isPropertyInspectionOnly(agencies, property.agencyId);
+  const inspectionOnly = isPropertyInspectionOnly(agencies, property.agencyId, property.serviceLevel);
   const categoryFilters = propertyProfileTaskCategoryFiltersForAccess(inspectionOnly);
   const [categoryFilter, setCategoryFilter] =
     useState<PropertyProfileTaskCategoryFilter>('all');

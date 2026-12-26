@@ -391,7 +391,9 @@ export function CreateInspectionWizard({
    */
   const [agencyConductedByUserId, setAgencyConductedByUserId] = useState('');
   const [agencyScheduledLocal, setAgencyScheduledLocal] = useState('');
-  const propertySelfManaged = property ? isPropertySelfManaged(agencies, property.agencyId) : false;
+  const propertySelfManaged = property
+    ? isPropertySelfManaged(agencies, property.agencyId, property.serviceLevel)
+    : false;
   /** Self-Manage: the agency's own inspector by default; a CROSSUB inspector is a paid order. */
   const [selfManagedConductor, setSelfManagedConductor] = useState<SelfManagedConductor>(
     SELF_MANAGED_CONDUCTOR.AGENCY,

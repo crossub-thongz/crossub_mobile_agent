@@ -6,9 +6,9 @@ import { useAgentData } from '@/components/providers/agent-data-provider';
 import {
   canRecordLettingMoney,
   hasAgencyTrustAccess,
-  hasSelfManagedAgency,
   hasSelfManagedPrincipalAccess,
   hasSelfManagedTrustAccess,
+  portfolioHasSelfManaged,
   selfManagedPropertyIds,
   type SelfManagedNavAccess,
 } from '@/lib/portal-service-level';
@@ -23,16 +23,19 @@ export type SelfManagedAccess = SelfManagedNavAccess & {
  * resolve to "not Self-Manage", so every other tier keeps today's UX.
  */
 export function useSelfManagedAccess(): SelfManagedAccess {
-  const { agencies, loading } = useAgentData();
+  const { agencies, properties, archivedProperties, loading } = useAgentData();
   return useMemo(
     () => ({
       ready: !loading,
-      selfManaged: hasSelfManagedAgency(agencies),
+      selfManaged: portfolioHasSelfManaged(agencies, [
+        ...(properties ?? []),
+        ...(archivedProperties ?? []),
+      ]),
       selfManagedPrincipal: hasSelfManagedPrincipalAccess(agencies),
       selfManagedTrust: hasSelfManagedTrustAccess(agencies),
       agencyTrust: hasAgencyTrustAccess(agencies),
     }),
-    [agencies, loading],
+    [agencies, archivedProperties, loading, properties],
   );
 }
 

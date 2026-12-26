@@ -44,6 +44,12 @@ export type AgentProperty = components['schemas']['AgentPropertyResponseDto'] &
     assignedAgentUserId?: string | null;
     assignedAgentName?: string | null;
     createdById?: string | null;
+    serviceLevel?:
+      | 'LEVEL_1_INSPECTION_ONLY'
+      | 'LEVEL_2_FULL_MANAGEMENT'
+      | 'LEVEL_3_LEGACY'
+      | 'SELF_MANAGED'
+      | null;
   };
 
 export type AgentInspection = components['schemas']['AgentInspectionDto'] & {

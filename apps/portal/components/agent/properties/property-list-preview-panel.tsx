@@ -48,6 +48,7 @@ import { buildTenancyViewPages, wrapTenancyPageIndex } from '@/lib/tenancy-view-
 import { useAgentStore } from '@/lib/store';
 import type { Property } from '@/lib/types';
 import { usePropertyIncludedUsage } from '@/lib/use-property-included-usage';
+import { isPropertyInspectionOnly } from '@/lib/portal-service-level';
 import { cn, formatCurrency, formatDate } from '@/lib/utils';
 
 import '@/components/agent/property-profile/property-profile-v2.css';
@@ -125,15 +126,18 @@ export function PropertyListPreviewPanel({
     leasingRecords,
     apiConnected,
     getPropertyActions,
-    hasFullManagementAccess,
+    agencies,
+    portalAccessReady,
   } = useAgentData();
+  const propertyHasFullManagement =
+    portalAccessReady && !isPropertyInspectionOnly(agencies, property.agencyId, property.serviceLevel);
   const rentReviewDecisions = useAgentStore((s) => s.rentReviewDecisions);
 
   const currentLease = leasingRecords.find(
     (row) => row.propertyId === propertyId && row.status === 'current',
   );
   const includedUsage = usePropertyIncludedUsage(propertyId, property.agencyId);
-  const jobsCopy = PROPERTY_JOBS_COPY[useAgentCopyVariant(property.agencyId)];
+  const jobsCopy = PROPERTY_JOBS_COPY[useAgentCopyVariant(property.agencyId, property.serviceLevel)];
   const acct = accounting.find((row) => row.propertyId === propertyId) ?? null;
   const sync = usePropertyOverviewSync(property, apiConnected);
 
@@ -213,8 +217,8 @@ export function PropertyListPreviewPanel({
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [tenancyPageIndex, setTenancyPageIndex] = useState(0);
   const previewTabs = useMemo(
-    () => propertyProfileSectionsForAccess(hasFullManagementAccess),
-    [hasFullManagementAccess],
+    () => propertyProfileSectionsForAccess(propertyHasFullManagement),
+    [propertyHasFullManagement],
   );
 
   useEffect(() => {
@@ -223,8 +227,8 @@ export function PropertyListPreviewPanel({
   }, [propertyId]);
 
   useEffect(() => {
-    if (activeTab === 'financials' && !hasFullManagementAccess) setActiveTab('overview');
-  }, [activeTab, hasFullManagementAccess]);
+    if (activeTab === 'financials' && !propertyHasFullManagement) setActiveTab('overview');
+  }, [activeTab, propertyHasFullManagement]);
   const upcoming = useMemo(() => {
     return buildPropertyUpcomingItems({
       sync,
@@ -380,7 +384,7 @@ export function PropertyListPreviewPanel({
             <PreviewMetric label="Rent" value={metrics.rentLabel} frosted={shell} />
             <PreviewMetric label="Lease Expiry" value={metrics.leaseExpiryLabel} frosted={shell} />
             <PreviewMetric label="Bond" value={metrics.bondLabel} frosted={shell} />
-            {hasFullManagementAccess ? (
+            {propertyHasFullManagement ? (
               <PreviewMetric
                 label="Arrears"
                 value={metrics.arrearsLabel}
@@ -393,7 +397,7 @@ export function PropertyListPreviewPanel({
                 className={shell ? 'v2-frosted-surface' : 'bg-background/60'}
               />
             ) : null}
-            {hasFullManagementAccess && includedUsage ? (
+            {propertyHasFullManagement && includedUsage ? (
               <PropertyProfileIncludedUsage
                 usage={includedUsage}
                 className={shell ? 'v2-frosted-surface' : 'bg-background/60'}

@@ -72,12 +72,13 @@ export function buildServiceRecommendations(input: {
   agencies: Agency[];
 }): ServiceRecommendationOffer[] {
   const now = input.now ?? new Date();
-  const agencyByProperty = new Map(input.properties.map((property) => [property.id, property.agencyId]));
+  const propertyById = new Map(input.properties.map((property) => [property.id, property]));
   const offers: ServiceRecommendationOffer[] = [];
 
   for (const inspection of input.inspections) {
     if (isClosed(inspection.status) || inspection.scheduledAt) continue;
-    if (!isPropertySelfManaged(input.agencies, agencyByProperty.get(inspection.propertyId))) continue;
+    const property = propertyById.get(inspection.propertyId);
+    if (!isPropertySelfManaged(input.agencies, property?.agencyId, property?.serviceLevel)) continue;
     const due = inspection.nextDueDate || inspection.moveInDate;
     const days = daysUntil(due, now);
     if (days == null || days > SERVICE_RECOMMENDATION_HORIZON_DAYS) continue;

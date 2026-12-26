@@ -140,8 +140,8 @@ import {
   sendMaintenanceQuotationCounterOfferCase,
 } from '@/lib/maintenance/maintenance-case-ops';
 import {
-  hasFullManagementAccess as computeFullManagementAccess,
-  isInspectionOnlyAgent as computeInspectionOnlyAgent,
+  portfolioHasFullManagement,
+  portfolioIsInspectionOnly,
 } from '@/lib/portal-service-level';
 import type {
   Agency,
@@ -707,13 +707,13 @@ export function AgentDataProvider({ children }: { children: React.ReactNode }) {
   const portalAccessReady = apiAgencies !== null;
 
   const hasFullManagementAccess = useMemo(
-    () => portalAccessReady && computeFullManagementAccess(agencies),
-    [portalAccessReady, agencies],
+    () => portalAccessReady && portfolioHasFullManagement(agencies, properties),
+    [portalAccessReady, agencies, properties],
   );
 
   const isInspectionOnlyAgent = useMemo(
-    () => portalAccessReady && computeInspectionOnlyAgent(agencies),
-    [portalAccessReady, agencies],
+    () => portalAccessReady && portfolioIsInspectionOnly(agencies, properties),
+    [portalAccessReady, agencies, properties],
   );
 
   const maintenanceAll = useMemo(() => {

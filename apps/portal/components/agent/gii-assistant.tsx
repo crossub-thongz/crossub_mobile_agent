@@ -518,7 +518,7 @@ export function GiiAssistant({
   }, [data.archivedProperties, data.properties, effectiveLaunch.propertyId, pathPropertyId]);
 
   /** The scoped property's agency tier picks CROS's role; otherwise the whole portfolio does. */
-  const copyVariant = useAgentCopyVariant(scopedProperty?.agencyId);
+  const copyVariant = useAgentCopyVariant(scopedProperty?.agencyId, scopedProperty?.serviceLevel);
   const roleCopy = GII_ROLE_COPY[copyVariant];
 
   const scopedAddress = useMemo(() => {

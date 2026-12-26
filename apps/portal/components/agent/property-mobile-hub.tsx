@@ -68,7 +68,7 @@ export function PropertyMobileHub({
   const { primaryAgency, properties } = useAgentData();
   const [formsOpen, setFormsOpen] = useState(false);
   const [manualAction, setManualAction] = useState<PropertyWorkflowActionId | null>(null);
-  const assistantCopy = PROPERTY_ASSISTANT_CARD_COPY[useAgentCopyVariant(property.agencyId)];
+  const assistantCopy = PROPERTY_ASSISTANT_CARD_COPY[useAgentCopyVariant(property.agencyId, property.serviceLevel)];
 
   const fullAddress = formatPropertyFullAddress(property);
 
