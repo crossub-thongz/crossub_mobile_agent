@@ -37,7 +37,6 @@ export interface AddPropertyFormValues {
   latitude?: number;
   longitude?: number;
   googlePlaceId: string | null;
-  serviceLevel?: string | null;
   propertyType: PropertyType | '';
   furnishing: PropertyFurnishing | '';
   bedrooms: string;

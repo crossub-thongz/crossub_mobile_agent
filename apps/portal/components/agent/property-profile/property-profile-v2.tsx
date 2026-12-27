@@ -571,6 +571,7 @@ export function PropertyProfileV2({
     property.agencyId,
     property.serviceLevel,
   );
+  const propertyHasFullManagement = portalAccessReady && !inspectionOnly;
   const overviewReady = tenancyOverview.settled || (portalAccessReady && !isSelfManaged);
   // Full management uses the same Property, Tenancy, Owner and Agency cards as Self-Manage.
   // Inspection-only keeps the shorter overview. A failed tenancy read falls back to that
