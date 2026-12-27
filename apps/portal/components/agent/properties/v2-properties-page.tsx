@@ -213,9 +213,13 @@ export function V2PropertiesPage() {
       rows = filterPropertiesForListV2(rows, 'needs_attention', accounting, needActionCountFor);
     }
     if (serviceFilter !== 'all') {
-      rows = rows.filter(
-        (property) => resolvePropertyPortalLevel(agencies, property) === serviceFilter,
-      );
+      rows = rows.filter((property) => {
+        const level = resolvePropertyPortalLevel(agencies, property);
+        if (serviceFilter === 'SELF_MANAGED') {
+          return level === 'SELF_MANAGED' || level === 'LEVEL_1_INSPECTION_ONLY';
+        }
+        return level === serviceFilter;
+      });
     }
     return rows;
   }, [accounting, agencies, archived, archivedProperties, needActionCountFor, occupancy, needsAttention, properties, serviceFilter]);

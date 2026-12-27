@@ -22,7 +22,7 @@ import {
 } from '@/constants/property-tenancies';
 import type { PropertyTenancyOverview } from '@/lib/crossub-api/agent-tenancy-client';
 import { agentDocumentPreviewHref, isViewableDocumentUrl } from '@/lib/document-preview';
-import { PORTAL_SERVICE_LEVEL_LABEL } from '@/lib/portal-service-level';
+import { propertyServiceLabel, resolvePropertyPortalLevel } from '@/lib/portal-service-level';
 import type { AgentDocument, Property } from '@/lib/types';
 import { formatCurrency, formatDate, formatPropertyFullAddress } from '@/lib/utils';
 
@@ -71,9 +71,7 @@ export function SelfManagedAgencyCard({
 
   const agency = agencies.find((row) => row.id === property.agencyId);
   const agencyName = (agency?.name ?? property.agencyName) || TENANCY_PLACEHOLDER;
-  const serviceType = agency?.portalServiceLevel
-    ? PORTAL_SERVICE_LEVEL_LABEL[agency.portalServiceLevel]
-    : TENANCY_PLACEHOLDER;
+  const serviceType = propertyServiceLabel(resolvePropertyPortalLevel(agencies, property));
   const rate = record.overview.managementRatePercent ?? property.managementRatePercent;
   const gst = record.overview.managementRateGst ?? property.managementRateGst;
   const gstLabel =

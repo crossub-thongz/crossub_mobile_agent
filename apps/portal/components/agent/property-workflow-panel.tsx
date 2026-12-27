@@ -30,7 +30,7 @@ import {
   createAgentTerminationCase,
 } from '@/lib/crossub-api/agent-workflow-client';
 import { LEASING_LIFECYCLE_STEP } from '@/lib/leasing/constants';
-import { isInspectionOnlyLevel, resolvePortalServiceLevel } from '@/lib/portal-service-level';
+import { isInspectionOnlyLevel, resolvePropertyPortalLevel } from '@/lib/portal-service-level';
 import { leasingOpsApi } from '@/lib/leasing-ops-api';
 import { useLeasingWorkflowStore } from '@/lib/leasing/store';
 import {
@@ -320,12 +320,10 @@ export function PropertyWorkflowCreateDialog({
   tenantSelections?: TenantSelectionCase[];
   onSuccess: (result?: PropertyWorkflowCreatedResult) => void;
 }) {
-  const { refresh, apiConnected } = useAgentData();
+  const { refresh, apiConnected, agencies } = useAgentData();
   const isV2 = useIsAgentUiV2();
   const selfManaged = useIsPropertySelfManaged(propertyId);
-  const inspectionOnly = isInspectionOnlyLevel(
-    resolvePortalServiceLevel(agency?.portalServiceLevel),
-  );
+  const inspectionOnly = isInspectionOnlyLevel(resolvePropertyPortalLevel(agencies, property));
   const { blockIfUnverified } = useEmailVerificationGuard();
   const [submitting, setSubmitting] = useState(false);
   const [prefillLoading, setPrefillLoading] = useState(false);

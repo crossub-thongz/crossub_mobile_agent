@@ -19,7 +19,12 @@ import {
 } from "@/lib/property-list-v2";
 import { isPropertyRegistryDraft } from "@/lib/property-registry-persist";
 import { usePropertyTenantContacts } from "@/lib/use-property-tenant-contacts";
-import { propertyServiceLabel } from "@/lib/portal-service-level";
+import { useAgentData } from "@/components/providers/agent-data-provider";
+import {
+  isInspectionOnlyLevel,
+  propertyServiceLabel,
+  resolvePropertyPortalLevel,
+} from "@/lib/portal-service-level";
 import type { LeasingRecord, Property, PropertyAccounting } from "@/lib/types";
 import { cn, formatCurrency } from "@/lib/utils";
 
@@ -200,9 +205,14 @@ export function PropertyListV2Table({
   onRestore?: (property: Property) => void;
   restoringId?: string | null;
 }) {
+  const { agencies } = useAgentData();
   const tenantContactsByProperty = usePropertyTenantContacts(
     properties.map((property) => property.id),
   );
+  const inspectionOnlyFor = (property: Property) =>
+    isInspectionOnlyLevel(resolvePropertyPortalLevel(agencies, property));
+  const serviceLabelFor = (property: Property) =>
+    propertyServiceLabel(resolvePropertyPortalLevel(agencies, property));
 
   const rowMeta = useMemo(() => {
     const meta = new Map<
@@ -289,22 +299,26 @@ export function PropertyListV2Table({
                   {meta.tenancy.primary ? ` · ${meta.tenancy.primary}` : ""}
                 </p>
                 <p className="text-muted-foreground mt-0.5 text-[11px] font-medium">
-                  {propertyServiceLabel(property.serviceLevel)}
+                  {serviceLabelFor(property)}
                 </p>
                 <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-                  <span className="font-medium tabular-nums">
-                    {formatPropertyListV2Rent(property)}
-                  </span>
-                  <span
-                    className={cn(
-                      "tabular-nums",
-                      meta.leaseExpiry.tone === "warning"
-                        ? "text-amber-700"
-                        : "text-muted-foreground",
-                    )}
-                  >
-                    {meta.leaseExpiry.label}
-                  </span>
+                  {inspectionOnlyFor(property) ? null : (
+                    <>
+                      <span className="font-medium tabular-nums">
+                        {formatPropertyListV2Rent(property)}
+                      </span>
+                      <span
+                        className={cn(
+                          "tabular-nums",
+                          meta.leaseExpiry.tone === "warning"
+                            ? "text-amber-700"
+                            : "text-muted-foreground",
+                        )}
+                      >
+                        {meta.leaseExpiry.label}
+                      </span>
+                    </>
+                  )}
                   {isDraft ? (
                     <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-amber-900 dark:bg-amber-950/50 dark:text-amber-200">
                       Draft
@@ -376,7 +390,7 @@ export function PropertyListV2Table({
                       {property.postcode ? ` ${property.postcode}` : ""}
                     </p>
                     <p className="text-muted-foreground mt-0.5 text-[11px] font-medium">
-                      {propertyServiceLabel(property.serviceLevel)}
+                      {serviceLabelFor(property)}
                     </p>
                     {isDraft ? (
                       <span className="mt-1 inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-amber-900 dark:bg-amber-950/50 dark:text-amber-200">
@@ -407,29 +421,35 @@ export function PropertyListV2Table({
                     </div>
                   </td>
                   <td className="px-3 py-3 align-top font-medium tabular-nums">
-                    {formatPropertyListV2Rent(property)}
+                    {inspectionOnlyFor(property) ? "—" : formatPropertyListV2Rent(property)}
                   </td>
                   <td className="px-3 py-3 align-top">
-                    <p
-                      className={cn(
-                        "font-medium tabular-nums",
-                        meta.leaseExpiry.tone === "warning" && "text-amber-700",
-                      )}
-                    >
-                      {meta.leaseExpiry.label}
-                    </p>
-                    {meta.leaseExpiry.sublabel ? (
-                      <p
-                        className={cn(
-                          "text-xs tabular-nums",
-                          meta.leaseExpiry.tone === "warning"
-                            ? "text-amber-700"
-                            : "text-muted-foreground",
-                        )}
-                      >
-                        {meta.leaseExpiry.sublabel}
-                      </p>
-                    ) : null}
+                    {inspectionOnlyFor(property) ? (
+                      <p className="text-muted-foreground">—</p>
+                    ) : (
+                      <>
+                        <p
+                          className={cn(
+                            "font-medium tabular-nums",
+                            meta.leaseExpiry.tone === "warning" && "text-amber-700",
+                          )}
+                        >
+                          {meta.leaseExpiry.label}
+                        </p>
+                        {meta.leaseExpiry.sublabel ? (
+                          <p
+                            className={cn(
+                              "text-xs tabular-nums",
+                              meta.leaseExpiry.tone === "warning"
+                                ? "text-amber-700"
+                                : "text-muted-foreground",
+                            )}
+                          >
+                            {meta.leaseExpiry.sublabel}
+                          </p>
+                        ) : null}
+                      </>
+                    )}
                   </td>
                   <td className="px-3 py-3 align-top">
                     <PropertyStatusCell

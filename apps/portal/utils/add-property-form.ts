@@ -37,7 +37,6 @@ export interface AddPropertyFormValues {
   latitude?: number;
   longitude?: number;
   googlePlaceId: string | null;
-  serviceLevel?: string | null;
   propertyType: PropertyType | '';
   furnishing: PropertyFurnishing | '';
   bedrooms: string;
@@ -333,17 +332,17 @@ export interface AddPropertySavedProperty {
   /** As the API sends it; a type this app does not offer is read as not chosen. */
   propertyType: string;
   status: PropertyStatus;
-  bedrooms: number | null;
-  bathrooms: number | null;
-  parking: number | null;
-  furnishing: PropertyFurnishing | null;
-  internalAreaSqm: number | null;
-  landAreaSqm: number | null;
-  floorLevel: string | null;
-  storageSpaces: number | null;
-  features: string[];
-  upcomingTenancyArranged: boolean;
-  googlePlaceId: string | null;
+  bedrooms?: number | null;
+  bathrooms?: number | null;
+  parking?: number | null;
+  furnishing?: PropertyFurnishing | null;
+  internalAreaSqm?: number | null;
+  landAreaSqm?: number | null;
+  floorLevel?: string | null;
+  storageSpaces?: number | null;
+  features?: string[];
+  upcomingTenancyArranged?: boolean;
+  googlePlaceId?: string | null;
   serviceLevel?: string | null;
   registryDraft?: Record<string, unknown> | null;
 }
@@ -384,7 +383,7 @@ export function hydrateAddPropertyForm(
     postcode: saved.postcode ?? '',
     latitude: saved.latitude ?? undefined,
     longitude: saved.longitude ?? undefined,
-    googlePlaceId: saved.googlePlaceId,
+    googlePlaceId: saved.googlePlaceId ?? null,
     propertyType: propertyTypeChosen && isOfferedPropertyType(saved.propertyType) ? saved.propertyType : '',
     furnishing: saved.furnishing ?? '',
     bedrooms: numberText(saved.bedrooms),
@@ -394,12 +393,12 @@ export function hydrateAddPropertyForm(
     landAreaSqm: numberText(saved.landAreaSqm),
     floorLevel: saved.floorLevel ?? '',
     storageSpaces: numberText(saved.storageSpaces),
-    features: saved.features.filter(isFeature),
+    features: (saved.features ?? []).filter(isFeature),
     occupancy:
       saved.status === PROPERTY_STATUS.VACANT
         ? PROPERTY_OCCUPANCY.VACANT
         : PROPERTY_OCCUPANCY.TENANTED,
-    upcomingTenancyArranged: saved.upcomingTenancyArranged,
+    upcomingTenancyArranged: Boolean(saved.upcomingTenancyArranged),
     serviceLevel:
       saved.serviceLevel === 'LEVEL_2_FULL_MANAGEMENT' ||
       saved.serviceLevel === 'LEVEL_1_INSPECTION_ONLY' ||

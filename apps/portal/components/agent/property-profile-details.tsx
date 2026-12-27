@@ -141,6 +141,7 @@ export function PropertyProfileDetails({
   rentReviews = [],
   onViewBondLodgement: _onViewBondLodgement,
   onRefresh,
+  hideLeaseDetails = false,
 }: {
   property: Property;
   propertyId: string;
@@ -153,6 +154,7 @@ export function PropertyProfileDetails({
   rentReviews?: RentReviewCase[];
   onViewBondLodgement?: () => void;
   onRefresh?: () => void;
+  hideLeaseDetails?: boolean;
 }) {
   const { apiConnected } = useAgentData();
   const isV2 = useIsAgentUiV2();
@@ -247,6 +249,7 @@ export function PropertyProfileDetails({
         <StatCell label={PROPERTY_EDIT_COPY.bathrooms} value={formatCount(property.bathrooms)} />
         <StatCell label={PROPERTY_EDIT_COPY.parking} value={formatCount(property.carSpaces)} />
       </div>
+      {hideLeaseDetails ? null : (
       <div className="grid grid-cols-2 gap-2">
         <StatCell
           label="Weekly Rent"
@@ -274,7 +277,8 @@ export function PropertyProfileDetails({
           onEdit={apiConnected ? () => setRentDialogOpen(true) : undefined}
         />
       </div>
-      {property.paymentReference ? (
+      )}
+      {!hideLeaseDetails && property.paymentReference ? (
         <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-2">
           <p className="text-[11px] font-medium text-amber-800 dark:text-amber-200">
             Rent Payment Reference
@@ -366,7 +370,7 @@ export function PropertyProfileDetails({
             </div>
           ) : null}
           {propertyFacts}
-          {tenancySections}
+          {hideLeaseDetails ? null : tenancySections}
         </div>
 
         <PropertyBuildingContactsDialog
@@ -401,7 +405,7 @@ export function PropertyProfileDetails({
         >
           {propertyFacts}
         </PropertyProfileInfoCard>
-        {tenancySections}
+        {hideLeaseDetails ? null : tenancySections}
       </div>
 
       <PropertyBuildingContactsDialog

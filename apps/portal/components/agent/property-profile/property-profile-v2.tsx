@@ -571,6 +571,7 @@ export function PropertyProfileV2({
     property.agencyId,
     property.serviceLevel,
   );
+  const propertyHasFullManagement = portalAccessReady && !inspectionOnly;
   const overviewReady = tenancyOverview.settled || (portalAccessReady && !isSelfManaged);
   // Full management uses the same Property, Tenancy, Owner and Agency cards as Self-Manage.
   // Inspection-only keeps the shorter overview. A failed tenancy read falls back to that
@@ -753,9 +754,13 @@ export function PropertyProfileV2({
 
         <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
           {[
-            { label: 'Rent', value: metrics.rentLabel },
-            { label: 'Lease Expiry', value: metrics.leaseExpiryLabel },
-            { label: 'Bond', value: metrics.bondLabel },
+            ...(inspectionOnly
+              ? []
+              : [
+                  { label: 'Rent', value: metrics.rentLabel },
+                  { label: 'Lease Expiry', value: metrics.leaseExpiryLabel },
+                  { label: 'Bond', value: metrics.bondLabel },
+                ]),
             ...(propertyHasFullManagement
               ? [
                   {
@@ -867,7 +872,7 @@ export function PropertyProfileV2({
             tribunalCases={tribunalCases}
             onViewTasks={() => onSectionChange('tasks')}
             onNeedActionClick={onNeedActionNavigate}
-            showTenancyCard={overviewReady && !portalOverviewRecord && !portalOverviewPending}
+            showTenancyCard={!inspectionOnly && overviewReady && !portalOverviewRecord && !portalOverviewPending}
             tenancy={tenancy}
             onAddTenancy={canAddTenancy ? () => setAddTenancyOpen(true) : undefined}
           />
@@ -885,6 +890,7 @@ export function PropertyProfileV2({
               rentReviews={rentReviews}
               onViewBondLodgement={onViewBondLodgement}
               onRefresh={onRefresh}
+              hideLeaseDetails={inspectionOnly}
             />
           ) : null}
         </div>

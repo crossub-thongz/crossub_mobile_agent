@@ -796,6 +796,7 @@ export default function PropertyDetailPage() {
             rentReviews={tasks.rentReviews}
             onViewBondLodgement={viewBondLodgement}
             onRefresh={() => void refresh()}
+            hideLeaseDetails={property ? isPropertyInspectionOnly(agencies, property.agencyId, property.serviceLevel) : false}
           />
         </div>
 

@@ -39,7 +39,7 @@ import {
   tenancyArchiveBanner,
 } from '@/lib/property-archive';
 import { resolvePropertyManagementFees } from '@/lib/management-fees';
-import { PORTAL_SERVICE_LEVEL_LABEL } from '@/lib/portal-service-level';
+import { propertyServiceLabel, resolvePropertyPortalLevel } from '@/lib/portal-service-level';
 import {
   formatHouseholdTenantNames,
   householdTenantsFromOverview,
@@ -553,11 +553,7 @@ export function PropertyTenancyManagementSections({
       : '—';
 
   const agency = agencies.find((row) => row.id === property.agencyId);
-  const serviceTypeLabel = property.serviceLevel
-    ? PORTAL_SERVICE_LEVEL_LABEL[property.serviceLevel]
-    : agency?.portalServiceLevel
-      ? PORTAL_SERVICE_LEVEL_LABEL[agency.portalServiceLevel]
-      : '—';
+  const serviceTypeLabel = propertyServiceLabel(resolvePropertyPortalLevel(agencies, property));
   const agencyName = (agency?.name ?? property.agencyName) || '—';
 
   const displayDocs = useMemo(
