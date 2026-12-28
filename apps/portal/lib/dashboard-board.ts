@@ -230,10 +230,14 @@ export function buildDashboardBoard(input: {
   for (const review of openReviews) {
     const replied = reviewTenantReplied(review);
     const lawful = lawfulIncreaseOn(review);
-    const days = daysUntil(
-      replied ? review.reviewDue || review.leaseEnd : lawful || review.reviewDue || review.leaseEnd,
-      now,
-    );
+    const untilLawful = daysUntil(lawful, now);
+    // The lawful day holds a review back only while it is still ahead. Once it has passed, the
+    // review is late from its own due date, not from the day an increase first became lawful
+    // (that day is years back on a long tenancy, which read as "852 days overdue").
+    const heldForLawfulDay = !replied && untilLawful != null && untilLawful >= 0;
+    const days = heldForLawfulDay
+      ? untilLawful
+      : daysUntil(review.reviewDue || review.leaseEnd || (replied ? null : lawful), now);
     if (days == null || !withinHorizon(days)) continue;
     const address = review.propertyAddress;
     const href = input.rentReviewHref(review.id);
