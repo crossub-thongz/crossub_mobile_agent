@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-28
+
+### Fixed
+- Dashboard Upcoming Events: an open rent review counts its days overdue from the review's due date again. It had counted from the first day an increase was lawful, so a long tenancy read "852 days overdue". A review is still held while that lawful day is ahead
+
 ## 2026-12-24
 
 ### Changed
